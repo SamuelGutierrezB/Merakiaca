@@ -43,18 +43,26 @@ const upsertUserDoc = async (firebaseUser: FirebaseUser): Promise<User> => {
     ? "admin"
     : "customer";
 
-  const user: User = {
+  const newUserDoc: Omit<User, "createdAt" | "lastLogin"> & {
+    createdAt: ReturnType<typeof serverTimestamp>;
+    lastLogin: ReturnType<typeof serverTimestamp>;
+  } = {
     uid: firebaseUser.uid,
     email: firebaseUser.email || "",
     displayName: firebaseUser.displayName || "",
     photoURL: firebaseUser.photoURL || "",
     role,
-    createdAt: serverTimestamp() as unknown as Timestamp,
-    lastLogin: serverTimestamp() as unknown as Timestamp,
+    createdAt: serverTimestamp(),
+    lastLogin: serverTimestamp(),
   };
 
-  await setDoc(userRef, user);
-  return user;
+  await setDoc(userRef, newUserDoc);
+
+  return {
+    ...newUserDoc,
+    createdAt: Timestamp.now(),
+    lastLogin: Timestamp.now(),
+  };
 };
 
 /**
