@@ -42,7 +42,7 @@ const PAYMENT_STATUS_COLORS: Record<string, string> = {
 };
 
 export default function MyOrders() {
-  const { user } = useAuthStore();
+  const { user, isAnonymous } = useAuthStore();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [retryingOrderId, setRetryingOrderId] = useState<string | null>(null);
@@ -178,11 +178,21 @@ export default function MyOrders() {
         )}
 
         <h1
-          className="text-3xl sm:text-4xl font-bold mb-8 dark:text-gray-100"
+          className="text-3xl sm:text-4xl font-bold mb-4 dark:text-gray-100"
           style={{ color: "#2391C3" }}
         >
           Mis Órdenes
         </h1>
+
+        {isAnonymous && (
+          <Link
+            to="/login"
+            className="block mb-6 p-4 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg text-sm text-gray-700 dark:text-gray-200 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
+          >
+            ¿Quieres ver tus pedidos desde otro dispositivo? Vincula tu
+            cuenta de Google →
+          </Link>
+        )}
 
         {loading ? (
           <div className="space-y-4">
