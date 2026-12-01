@@ -119,9 +119,18 @@ export default function MyOrders() {
 
   const formatDate = (timestamp: unknown) => {
     if (!timestamp) return "N/A";
-    const date = (timestamp as any).toDate
-      ? (timestamp as any).toDate()
-      : new Date(timestamp as any);
+    const timestampObj = timestamp as { toDate?: () => Date } | Date | number;
+    let date: Date;
+    if (typeof timestampObj === "object" && "toDate" in timestampObj) {
+      const toDateFn = timestampObj.toDate;
+      if (typeof toDateFn === "function") {
+        date = toDateFn();
+      } else {
+        date = new Date(timestampObj as unknown as Date | number);
+      }
+    } else {
+      date = new Date(timestampObj as Date | number);
+    }
     return date.toLocaleDateString("es-MX", {
       day: "2-digit",
       month: "2-digit",

@@ -8,7 +8,8 @@ import {
   onAuthStateChanged,
 } from "firebase/auth";
 import type { User as FirebaseUser } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp, Timestamp } from "firebase/firestore";
+import type { FirebaseError } from "firebase/app";
 import { auth, db } from "./firebase";
 import { buildAnonymousUser } from "./anonymousUser";
 import type { User, UserRole } from "@/types";
@@ -48,8 +49,8 @@ const upsertUserDoc = async (firebaseUser: FirebaseUser): Promise<User> => {
     displayName: firebaseUser.displayName || "",
     photoURL: firebaseUser.photoURL || "",
     role,
-    createdAt: serverTimestamp() as any,
-    lastLogin: serverTimestamp() as any,
+    createdAt: serverTimestamp() as unknown as Timestamp,
+    lastLogin: serverTimestamp() as unknown as Timestamp,
   };
 
   await setDoc(userRef, user);
@@ -99,9 +100,10 @@ export const linkGoogleAccount = async (): Promise<User> => {
   try {
     const result = await linkWithPopup(currentUser, googleProvider);
     return await upsertUserDoc(result.user);
-  } catch (error: any) {
-    if (error?.code === "auth/credential-already-in-use") {
-      const credential = GoogleAuthProvider.credentialFromError(error);
+  } catch (error) {
+    const err = error as FirebaseError;
+    if (err?.code === "auth/credential-already-in-use") {
+      const credential = GoogleAuthProvider.credentialFromError(err);
       if (!credential) {
         throw error;
       }

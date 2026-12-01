@@ -25,10 +25,10 @@ const pickupSchema = z.object({
     .min(10, "El número debe tener al menos 10 dígitos")
     .max(15, "El número es demasiado largo")
     .regex(
-      /^[0-9\s\-\+\(\)]+$/,
+      /^[0-9\s\-+()]+$/,
       "Solo números, espacios, guiones y paréntesis permitidos",
     )
-    .transform((val) => val.replace(/[\s\-\(\)]/g, ""))
+    .transform((val) => val.replace(/[\s\-()]/g, ""))
     .refine((val) => val.length >= 10, "Debe contener al menos 10 dígitos"),
   branchId: z.string().min(1, "Selecciona una sucursal"),
 });
@@ -64,10 +64,10 @@ const addressSchema = z.object({
     .min(10, "El teléfono debe tener al menos 10 dígitos")
     .max(15, "El número es demasiado largo")
     .regex(
-      /^[0-9\s\-\+\(\)]+$/,
+      /^[0-9\s\-+()]+$/,
       "Solo números, espacios, guiones y paréntesis permitidos",
     )
-    .transform((val) => val.replace(/[\s\-\(\)]/g, ""))
+    .transform((val) => val.replace(/[\s\-()]/g, ""))
     .refine((val) => val.length >= 10, "Debe contener al menos 10 dígitos"),
 });
 

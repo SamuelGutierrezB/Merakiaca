@@ -19,18 +19,19 @@ export default function Login() {
       await loadWishlist(linkedUser.uid);
       toast.success(`¡Listo, ${linkedUser.displayName || "bienvenido"}!`);
       navigate("/", { replace: true });
-    } catch (error: any) {
+    } catch (error) {
+      const err = error as Error & { code?: string };
       console.error("Error al vincular cuenta:", error);
 
-      if (error.code === "auth/popup-closed-by-user") {
+      if (err.code === "auth/popup-closed-by-user") {
         toast.error("Vinculación cancelada");
-      } else if (error.code === "auth/unauthorized-domain") {
+      } else if (err.code === "auth/unauthorized-domain") {
         const currentDomain = window.location.hostname;
         toast.error(
           `Dominio no autorizado (${currentDomain}). Agrega este dominio en Firebase Console > Authentication > Settings > Authorized domains.`,
         );
       } else {
-        toast.error(error.message || "Error al vincular tu cuenta");
+        toast.error(err.message || "Error al vincular tu cuenta");
       }
     } finally {
       setIsProcessing(false);
