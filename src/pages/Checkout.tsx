@@ -122,6 +122,7 @@ export default function Checkout() {
   const total = subtotal + shipping + tax;
 
   const onSubmitPickup = async (data: PickupFormData) => {
+    if (!user) return;
     setIsProcessing(true);
 
     try {
@@ -146,7 +147,7 @@ export default function Checkout() {
         phone: data.whatsapp,
       };
 
-      const orderId = await createOrder(user!.uid, {
+      const orderId = await createOrder(user.uid, {
         items: orderItems,
         shippingAddress: pickupAddress,
         subtotal,
@@ -169,6 +170,7 @@ export default function Checkout() {
   };
 
   const onSubmit = async (data: AddressFormData) => {
+    if (!user) return;
     setIsProcessing(true);
 
     try {
@@ -184,7 +186,7 @@ export default function Checkout() {
       }));
 
       // Crear la orden
-      const orderId = await createOrder(user!.uid, {
+      const orderId = await createOrder(user.uid, {
         items: orderItems,
         shippingAddress: data as Address,
         subtotal,
