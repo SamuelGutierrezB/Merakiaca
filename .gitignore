@@ -198,3 +198,6 @@ coverage/
 
 # Turborepo
 .turbo
+
+# Screenshots temporales para revisión (no versionar)
+.screenshots-merakiaca/
