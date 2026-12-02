@@ -122,9 +122,8 @@ export default function MyOrders() {
     const timestampObj = timestamp as { toDate?: () => Date } | Date | number;
     let date: Date;
     if (typeof timestampObj === "object" && "toDate" in timestampObj) {
-      const toDateFn = timestampObj.toDate;
-      if (typeof toDateFn === "function") {
-        date = toDateFn();
+      if (typeof timestampObj.toDate === "function") {
+        date = timestampObj.toDate();
       } else {
         date = new Date(timestampObj as unknown as Date | number);
       }
