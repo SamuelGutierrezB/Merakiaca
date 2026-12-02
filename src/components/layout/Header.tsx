@@ -181,6 +181,19 @@ export default function Header() {
               Productos
             </Link>
 
+            <button
+              onClick={toggle}
+              aria-label={isDark ? "Modo claro" : "Modo oscuro"}
+              className="px-4 py-3 text-left flex items-center gap-2 text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 font-semibold transition-colors"
+            >
+              {isDark ? (
+                <SunIcon className="h-5 w-5" />
+              ) : (
+                <MoonIcon className="h-5 w-5" />
+              )}
+              {isDark ? "Modo claro" : "Modo oscuro"}
+            </button>
+
             {user ? (
               <>
                 <Link
@@ -245,28 +258,15 @@ export default function Header() {
                         {user.displayName}
                       </span>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={toggle}
-                        aria-label={isDark ? "Modo claro" : "Modo oscuro"}
-                        className="p-2 rounded-lg text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 transition-colors"
-                      >
-                        {isDark ? (
-                          <SunIcon className="h-5 w-5" />
-                        ) : (
-                          <MoonIcon className="h-5 w-5" />
-                        )}
-                      </button>
-                      <button
-                        onClick={() => {
-                          logout();
-                          setMobileMenuOpen(false);
-                        }}
-                        className="text-red-600 hover:text-red-700 dark:text-red-300 font-semibold transition-colors"
-                      >
-                        Salir
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => {
+                        logout();
+                        setMobileMenuOpen(false);
+                      }}
+                      className="text-red-600 hover:text-red-700 dark:text-red-300 font-semibold transition-colors"
+                    >
+                      Salir
+                    </button>
                   </div>
                 )}
               </>
