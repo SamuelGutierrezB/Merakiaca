@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
-import { Package } from "lucide-react";
+import { Package, AlertTriangle, CreditCard } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import OrderHistory from "@/components/common/OrderHistory";
 import { OrderCardSkeleton } from "@/components/common/Skeleton";
@@ -8,6 +8,7 @@ import { useAuthStore } from "@/store/authStore";
 import { getUserOrders } from "@/services/orders.service";
 import { createMercadoPagoPreference } from "@/services/mercadopago.service";
 import { formatPrice } from "@/utils/formatters";
+import { buildMockPendingOrder } from "@/utils/mockOrders";
 import type { Order } from "@/types/order.types";
 import toast from "react-hot-toast";
 
@@ -35,11 +36,16 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const PAYMENT_STATUS_COLORS: Record<string, string> = {
-  pending: "bg-orange-100 text-orange-800",
+  pending: "bg-amber-400 text-amber-950 dark:bg-amber-500/90 dark:text-amber-50",
   approved: "bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200",
   rejected: "bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200",
   cancelled: "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100",
 };
+
+/** Una orden necesita acción de pago si sigue pendiente/rechazada y no se canceló. */
+const orderNeedsPayment = (order: Order): boolean =>
+  (order.paymentStatus === "rejected" || order.paymentStatus === "pending") &&
+  order.status !== "cancelled";
 
 export default function MyOrders() {
   const { user, isAnonymous } = useAuthStore();
@@ -56,6 +62,15 @@ export default function MyOrders() {
 
   const loadOrders = useCallback(async () => {
     if (!user) return;
+
+    if (
+      import.meta.env.DEV &&
+      new URLSearchParams(window.location.search).has("mockPending")
+    ) {
+      setOrders([buildMockPendingOrder()]);
+      setLoading(false);
+      return;
+    }
 
     try {
       setLoading(true);
@@ -226,67 +241,81 @@ export default function MyOrders() {
           </div>
         ) : (
           <div className="space-y-4">
-            {orders.map((order) => (
-              <div
-                key={order.id}
-                className="bg-white dark:bg-gray-800 rounded-lg shadow-md dark:shadow-gray-900 p-6 hover:shadow-lg transition-shadow"
-              >
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 pb-4 border-b border-gray-200 dark:border-gray-700">
-                  <div>
-                    <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100">
-                      Orden #{order.id.slice(0, 8)}
-                    </h3>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500">
-                      {formatDate(order.createdAt)}
-                    </p>
-                  </div>
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
-                    <div className="flex flex-col gap-2">
-                      <span
-                        className={`px-3 py-1 text-xs font-semibold rounded-full text-center ${
-                          PAYMENT_STATUS_COLORS[order.paymentStatus] ||
-                          "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100"
-                        }`}
-                      >
-                        {PAYMENT_STATUS_LABELS[order.paymentStatus] ||
-                          order.paymentStatus}
-                      </span>
-                      <span
-                        className={`px-3 py-1 text-xs font-semibold rounded-full text-center ${
-                          STATUS_COLORS[order.status] ||
-                          "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100"
-                        }`}
-                      >
-                        {STATUS_LABELS[order.status] || order.status}
-                      </span>
-                      {(order.paymentStatus === "rejected" ||
-                        order.paymentStatus === "pending") &&
-                        order.status !== "cancelled" && (
-                          <button
-                            onClick={() => handleRetryPayment(order.id)}
-                            disabled={retryingOrderId === order.id}
-                            className="px-3 py-1 text-xs font-semibold rounded-full bg-[#2391C3] hover:bg-[#1A6B8E] text-white transition-colors disabled:opacity-60"
-                          >
-                            {retryingOrderId === order.id
-                              ? "Redirigiendo..."
-                              : order.paymentStatus === "rejected"
-                                ? "Reintentar pago"
-                                : "Pagar ahora"}
-                          </button>
-                        )}
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm text-gray-600 dark:text-gray-300">
-                        Total
-                      </p>
-                      <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
-                        {formatPrice(order.total)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
+            {orders.map((order) => {
+              const needsPayment = orderNeedsPayment(order);
+              const paymentCtaColor =
+                order.paymentStatus === "rejected"
+                  ? "bg-red-500 hover:bg-red-600"
+                  : "bg-amber-500 hover:bg-amber-600";
 
-                {/* Lista de productos */}
+              return (
+                <div
+                  key={order.id}
+                  className={`rounded-lg shadow-md dark:shadow-gray-900 p-6 transition-shadow hover:shadow-lg ${
+                    needsPayment
+                      ? "bg-amber-50/70 dark:bg-amber-500/5 border-l-4 border-amber-400 dark:border-amber-500"
+                      : "bg-white dark:bg-gray-800"
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 pb-4 border-b border-gray-200 dark:border-gray-700">
+                    <div>
+                      <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100">
+                        Orden #{order.id.slice(0, 8)}
+                      </h3>
+                      <p className="text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500">
+                        {formatDate(order.createdAt)}
+                      </p>
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
+                      <div className="flex flex-col gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-full text-center ${
+                            PAYMENT_STATUS_COLORS[order.paymentStatus] ||
+                            "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100"
+                          }`}
+                        >
+                          {needsPayment && (
+                            <AlertTriangle className="h-3.5 w-3.5" />
+                          )}
+                          {PAYMENT_STATUS_LABELS[order.paymentStatus] ||
+                            order.paymentStatus}
+                        </span>
+                        <span
+                          className={`px-3 py-1 text-xs font-semibold rounded-full text-center ${
+                            STATUS_COLORS[order.status] ||
+                            "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100"
+                          }`}
+                        >
+                          {STATUS_LABELS[order.status] || order.status}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm text-gray-600 dark:text-gray-300">
+                          Total
+                        </p>
+                        <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
+                          {formatPrice(order.total)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {needsPayment && (
+                    <button
+                      onClick={() => handleRetryPayment(order.id)}
+                      disabled={retryingOrderId === order.id}
+                      className={`btn-shimmer w-full sm:w-auto flex items-center justify-center gap-2 mb-4 px-6 py-3 rounded-lg text-white font-bold text-sm sm:text-base shadow-md transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${paymentCtaColor}`}
+                    >
+                      <CreditCard className="h-5 w-5" />
+                      {retryingOrderId === order.id
+                        ? "Redirigiendo..."
+                        : order.paymentStatus === "rejected"
+                          ? "Reintentar pago"
+                          : "Pagar ahora"}
+                    </button>
+                  )}
+
+                  {/* Lista de productos */}
                 <div className="space-y-2 mb-4">
                   <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">
                     Productos:
@@ -347,7 +376,8 @@ export default function MyOrders() {
                   </p>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
