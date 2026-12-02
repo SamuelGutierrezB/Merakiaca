@@ -16,7 +16,7 @@ import logo from "@/assets/logo.png";
 import NotificationBell from "@/components/admin/NotificationBell";
 
 export default function Header() {
-  const { user, logout } = useAuthStore();
+  const { user, isAnonymous, logout } = useAuthStore();
   const itemCount = useCartStore((state) => state.getItemCount());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isDark, toggle } = useThemeStore();
@@ -109,21 +109,25 @@ export default function Header() {
                   </>
                 )}
 
-                <div className="flex items-center gap-3">
-                  <img
-                    src={user.photoURL}
-                    alt={user.displayName}
-                    className="h-10 w-10 rounded-full border-2 border-[#2391C3]"
-                  />
-                  <button
-                    onClick={logout}
-                    className="text-gray-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 font-semibold transition-colors"
-                  >
-                    Salir
-                  </button>
-                </div>
+                {!isAnonymous && (
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName}
+                      className="h-10 w-10 rounded-full border-2 border-[#2391C3]"
+                    />
+                    <button
+                      onClick={logout}
+                      className="text-gray-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 font-semibold transition-colors"
+                    >
+                      Salir
+                    </button>
+                  </div>
+                )}
               </>
-            ) : (
+            ) : null}
+
+            {(!user || isAnonymous) && (
               <Link
                 to="/login"
                 className="bg-[#2391C3] hover:bg-[#1A6B8E] text-white px-4 py-2 rounded-lg font-semibold transition-colors"
@@ -229,42 +233,46 @@ export default function Header() {
                   Mis Órdenes
                 </Link>
 
-                <div className="px-4 py-3 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={user.photoURL}
-                      alt={user.displayName}
-                      className="h-10 w-10 rounded-full border-2 border-[#2391C3]"
-                    />
-                    <span className="text-gray-700 dark:text-gray-200 font-medium">
-                      {user.displayName}
-                    </span>
+                {!isAnonymous && (
+                  <div className="px-4 py-3 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={user.photoURL}
+                        alt={user.displayName}
+                        className="h-10 w-10 rounded-full border-2 border-[#2391C3]"
+                      />
+                      <span className="text-gray-700 dark:text-gray-200 font-medium">
+                        {user.displayName}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={toggle}
+                        aria-label={isDark ? "Modo claro" : "Modo oscuro"}
+                        className="p-2 rounded-lg text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 transition-colors"
+                      >
+                        {isDark ? (
+                          <SunIcon className="h-5 w-5" />
+                        ) : (
+                          <MoonIcon className="h-5 w-5" />
+                        )}
+                      </button>
+                      <button
+                        onClick={() => {
+                          logout();
+                          setMobileMenuOpen(false);
+                        }}
+                        className="text-red-600 hover:text-red-700 dark:text-red-300 font-semibold transition-colors"
+                      >
+                        Salir
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={toggle}
-                      aria-label={isDark ? "Modo claro" : "Modo oscuro"}
-                      className="p-2 rounded-lg text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 transition-colors"
-                    >
-                      {isDark ? (
-                        <SunIcon className="h-5 w-5" />
-                      ) : (
-                        <MoonIcon className="h-5 w-5" />
-                      )}
-                    </button>
-                    <button
-                      onClick={() => {
-                        logout();
-                        setMobileMenuOpen(false);
-                      }}
-                      className="text-red-600 hover:text-red-700 dark:text-red-300 font-semibold transition-colors"
-                    >
-                      Salir
-                    </button>
-                  </div>
-                </div>
+                )}
               </>
-            ) : (
+            ) : null}
+
+            {(!user || isAnonymous) && (
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
