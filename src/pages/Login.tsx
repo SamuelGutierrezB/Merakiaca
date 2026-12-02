@@ -1,73 +1,81 @@
 import { useAuthStore } from "@/store/authStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import toast from "react-hot-toast";
 
 export default function Login() {
-  const { signIn, user, loading, error } = useAuthStore();
+  const { linkGoogle, isAnonymous, user } = useAuthStore();
   const { loadWishlist } = useWishlistStore();
   const navigate = useNavigate();
   const [isProcessing, setIsProcessing] = useState(false);
 
-  useEffect(() => {
-    if (user) {
-      // Cargar wishlist del usuario
-      loadWishlist(user.uid);
-      toast.success(`¡Bienvenido ${user.displayName}!`);
-      navigate("/", { replace: true });
-    }
-  }, [user, navigate]);
-
-  useEffect(() => {
-    if (error) {
-      toast.error(`Error: ${error}`);
-    }
-  }, [error]);
-
-  const handleGoogleSignIn = async () => {
+  const handleGoogleLink = async () => {
     if (isProcessing) return;
 
     setIsProcessing(true);
     try {
-      await signIn();
-      toast.success("Iniciando sesión...");
-    } catch (error: any) {
-      console.error("Error al iniciar sesión:", error);
+      const linkedUser = await linkGoogle();
+      await loadWishlist(linkedUser.uid);
+      toast.success(`¡Listo, ${linkedUser.displayName || "bienvenido"}!`);
+      navigate("/", { replace: true });
+    } catch (error) {
+      const err = error as Error & { code?: string };
+      console.error("Error al vincular cuenta:", error);
 
-      // Mensajes de error específicos
-      if (error.code === "auth/popup-closed-by-user") {
-        toast.error("Inicio de sesión cancelado");
-      } else if (error.code === "auth/unauthorized-domain") {
+      if (err.code === "auth/popup-closed-by-user") {
+        toast.error("Vinculación cancelada");
+      } else if (err.code === "auth/unauthorized-domain") {
         const currentDomain = window.location.hostname;
         toast.error(
           `Dominio no autorizado (${currentDomain}). Agrega este dominio en Firebase Console > Authentication > Settings > Authorized domains.`,
         );
       } else {
-        toast.error(error.message || "Error al iniciar sesión");
+        toast.error(err.message || "Error al vincular tu cuenta");
       }
     } finally {
       setIsProcessing(false);
     }
   };
 
+  if (!isAnonymous && user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100">
+        <div className="bg-white dark:bg-gray-900 p-8 rounded-lg shadow-xl max-w-md w-full text-center">
+          <h1 className="text-3xl font-bold mb-2">Merakiaca</h1>
+          <p className="text-gray-600 dark:text-gray-300 mb-6">
+            Ya iniciaste sesión como{" "}
+            <strong>{user.displayName || user.email}</strong>.
+          </p>
+          <button
+            onClick={() => navigate("/")}
+            className="w-full bg-[#2391C3] hover:bg-[#1A6B8E] text-white font-bold px-6 py-3 rounded-lg transition-colors"
+          >
+            Volver al inicio
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100">
       <div className="bg-white dark:bg-gray-900 p-8 rounded-lg shadow-xl max-w-md w-full">
         <h1 className="text-3xl font-bold text-center mb-2">Merakiaca</h1>
         <p className="text-gray-600 dark:text-gray-300 text-center mb-8">
-          Inicia sesión para continuar
+          Vincula tu cuenta de Google para ver tus pedidos desde cualquier
+          dispositivo. No es necesario para comprar.
         </p>
 
         <button
-          onClick={handleGoogleSignIn}
-          disabled={loading || isProcessing}
-          className="w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 px-6 py-3 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800 dark:bg-gray-800 transition-colors flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
+          onClick={handleGoogleLink}
+          disabled={isProcessing}
+          className="w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 px-6 py-3 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading || isProcessing ? (
+          {isProcessing ? (
             <div className="flex items-center gap-2">
               <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
-              <span>Iniciando sesión...</span>
+              <span>Vinculando...</span>
             </div>
           ) : (
             <>
