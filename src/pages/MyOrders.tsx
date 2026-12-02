@@ -8,7 +8,7 @@ import { useAuthStore } from "@/store/authStore";
 import { getUserOrders } from "@/services/orders.service";
 import { createMercadoPagoPreference } from "@/services/mercadopago.service";
 import { formatPrice } from "@/utils/formatters";
-import { buildMockPendingOrder } from "@/utils/mockOrders";
+import { buildMockOrderSet } from "@/utils/mockOrders";
 import type { Order } from "@/types/order.types";
 import toast from "react-hot-toast";
 
@@ -67,7 +67,7 @@ export default function MyOrders() {
       import.meta.env.DEV &&
       new URLSearchParams(window.location.search).has("mockPending")
     ) {
-      setOrders([buildMockPendingOrder()]);
+      setOrders(buildMockOrderSet());
       setLoading(false);
       return;
     }

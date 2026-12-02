@@ -1,31 +1,42 @@
 import { Timestamp } from "firebase/firestore";
-import type { Order } from "@/types/order.types";
+import type { Order, OrderStatus, PaymentStatus } from "@/types/order.types";
 
-/**
- * Orden ficticia con pago pendiente, usada solo en desarrollo
- * (?mockPending=1 en /mis-ordenes) para iterar el diseño de la tarjeta
- * de "pago pendiente" sin depender de crear una orden real cada vez.
- */
-export const buildMockPendingOrder = (): Order => ({
-  id: "mock-pending-0001",
+interface MockOrderOverrides {
+  id: string;
+  productName: string;
+  fabricName: string;
+  total: number;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+}
+
+const buildMockOrder = ({
+  id,
+  productName,
+  fabricName,
+  total,
+  status,
+  paymentStatus,
+}: MockOrderOverrides): Order => ({
+  id,
   userId: "mock-user",
   items: [
     {
       productId: "mock-product",
-      productName: "Cojín para Rodilla",
+      productName,
       fabricId: "mock-fabric",
-      fabricName: "Azul Rey",
+      fabricName,
       quantity: 1,
-      unitPrice: 70,
-      totalPrice: 70,
+      unitPrice: total,
+      totalPrice: total,
     },
   ],
-  subtotal: 70,
+  subtotal: total,
   tax: 0,
   shipping: 0,
-  total: 70,
-  status: "pending",
-  paymentStatus: "pending",
+  total,
+  status,
+  paymentStatus,
   shippingAddress: {
     fullName: "Cliente de Prueba",
     street: "Recolección en sucursal - Matriz Juárez",
@@ -39,3 +50,42 @@ export const buildMockPendingOrder = (): Order => ({
   createdAt: Timestamp.now(),
   updatedAt: Timestamp.now(),
 });
+
+/**
+ * Orden ficticia con pago pendiente, usada solo en desarrollo
+ * (?mockPending=1 en /mis-ordenes) para iterar el diseño de la tarjeta
+ * de "pago pendiente" sin depender de crear una orden real cada vez.
+ */
+export const buildMockPendingOrder = (): Order =>
+  buildMockOrder({
+    id: "mock-pending-0001",
+    productName: "Cojín para Rodilla",
+    fabricName: "Azul Rey",
+    total: 70,
+    status: "pending",
+    paymentStatus: "pending",
+  });
+
+/**
+ * Juego de órdenes mock (pendiente + pagadas/entregadas) para comparar el
+ * contraste visual entre la tarjeta que necesita acción y las que no.
+ */
+export const buildMockOrderSet = (): Order[] => [
+  buildMockPendingOrder(),
+  buildMockOrder({
+    id: "mock-approved-0001",
+    productName: "Cojín para Ojos",
+    fabricName: "Negro",
+    total: 110,
+    status: "processing",
+    paymentStatus: "approved",
+  }),
+  buildMockOrder({
+    id: "mock-approved-0002",
+    productName: "Bolsa de Manta para caballero",
+    fabricName: "Negro",
+    total: 100,
+    status: "delivered",
+    paymentStatus: "approved",
+  }),
+];
