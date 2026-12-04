@@ -8,6 +8,8 @@ export interface CartItem {
   fabricName: string;
   quantity: number;
   priceAtAdd: number;
+  /** Agrupa las líneas de un mismo paquete promocional para poder quitarlo como unidad. */
+  batchId?: string;
 }
 
 export interface Cart {

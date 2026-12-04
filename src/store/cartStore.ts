@@ -35,7 +35,8 @@ export const useCartStore = create<CartStore>()(
             (i) =>
               i.productId === newItem.productId &&
               i.fabricId === newItem.fabricId &&
-              i.priceAtAdd === newItem.priceAtAdd,
+              i.priceAtAdd === newItem.priceAtAdd &&
+              i.batchId === newItem.batchId,
           );
 
           if (existingItemIndex !== -1) {

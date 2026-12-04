@@ -4,10 +4,25 @@ import { ShoppingCart } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import { useCartStore } from "@/store/cartStore";
 import { formatPrice } from "@/utils/formatters";
+import {
+  PROMO_PRODUCT_ID,
+  PROMO_UNIT_PRICE,
+} from "@/config/christmasPromo";
+
+const isPromoLine = (item: { productId: string; priceAtAdd: number }) =>
+  item.productId === PROMO_PRODUCT_ID && item.priceAtAdd === PROMO_UNIT_PRICE;
 
 export default function Cart() {
   const { items, removeItem, updateQuantity, clearCart, getTotal } =
     useCartStore();
+
+  const removePromoPackage = (batchId: string | undefined) => {
+    items
+      .filter((item) => isPromoLine(item) && item.batchId === batchId)
+      .forEach((item) =>
+        removeItem(item.productId, item.fabricId, item.priceAtAdd),
+      );
+  };
 
   if (items.length === 0) {
     return (
@@ -97,54 +112,68 @@ export default function Cart() {
                       {formatPrice(item.priceAtAdd)}
                     </p>
 
-                    {/* Controles de cantidad */}
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center border border-gray-300 dark:border-gray-600 rounded-lg">
-                        <button
-                          onClick={() =>
-                            updateQuantity(
-                              item.productId,
-                              item.fabricId,
-                              item.priceAtAdd,
-                              item.quantity - 1,
-                            )
-                          }
-                          className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 transition-colors"
-                        >
-                          <MinusIcon className="h-4 w-4 text-gray-600 dark:text-gray-300" />
-                        </button>
-                        <span className="px-4 py-2 font-semibold text-sm sm:text-base min-w-[3rem] text-center text-gray-800 dark:text-gray-100">
-                          {item.quantity}
+                    {isPromoLine(item) ? (
+                      <div className="flex items-center gap-3">
+                        <span className="px-3 py-2 rounded-lg bg-[#8A4A86]/10 text-sm font-semibold text-gray-800 dark:text-gray-100">
+                          🎁 Cantidad: {item.quantity}
                         </span>
                         <button
+                          onClick={() => removePromoPackage(item.batchId)}
+                          className="text-red-600 hover:text-red-700 dark:text-red-300 p-2 transition-colors"
+                          title="Quitar paquete promo completo"
+                        >
+                          <TrashIcon className="h-5 w-5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center border border-gray-300 dark:border-gray-600 rounded-lg">
+                          <button
+                            onClick={() =>
+                              updateQuantity(
+                                item.productId,
+                                item.fabricId,
+                                item.priceAtAdd,
+                                item.quantity - 1,
+                              )
+                            }
+                            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 transition-colors"
+                          >
+                            <MinusIcon className="h-4 w-4 text-gray-600 dark:text-gray-300" />
+                          </button>
+                          <span className="px-4 py-2 font-semibold text-sm sm:text-base min-w-[3rem] text-center text-gray-800 dark:text-gray-100">
+                            {item.quantity}
+                          </span>
+                          <button
+                            onClick={() =>
+                              updateQuantity(
+                                item.productId,
+                                item.fabricId,
+                                item.priceAtAdd,
+                                item.quantity + 1,
+                              )
+                            }
+                            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 transition-colors"
+                          >
+                            <PlusIcon className="h-4 w-4 text-gray-600 dark:text-gray-300" />
+                          </button>
+                        </div>
+
+                        <button
                           onClick={() =>
-                            updateQuantity(
+                            removeItem(
                               item.productId,
                               item.fabricId,
                               item.priceAtAdd,
-                              item.quantity + 1,
                             )
                           }
-                          className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 transition-colors"
+                          className="text-red-600 hover:text-red-700 dark:text-red-300 p-2 transition-colors"
+                          title="Eliminar del carrito"
                         >
-                          <PlusIcon className="h-4 w-4 text-gray-600 dark:text-gray-300" />
+                          <TrashIcon className="h-5 w-5" />
                         </button>
                       </div>
-
-                      <button
-                        onClick={() =>
-                          removeItem(
-                            item.productId,
-                            item.fabricId,
-                            item.priceAtAdd,
-                          )
-                        }
-                        className="text-red-600 hover:text-red-700 dark:text-red-300 p-2 transition-colors"
-                        title="Eliminar del carrito"
-                      >
-                        <TrashIcon className="h-5 w-5" />
-                      </button>
-                    </div>
+                    )}
                   </div>
 
                   {/* Subtotal (solo desktop) */}

@@ -61,6 +61,8 @@ export default function ChristmasPromo() {
   const handleAddToCart = () => {
     if (!product || !isComplete) return;
 
+    const batchId = crypto.randomUUID();
+
     designs.forEach((design) => {
       const quantity = quantities[design.id] || 0;
       if (quantity === 0) return;
@@ -73,6 +75,7 @@ export default function ChristmasPromo() {
         fabricName: design.name,
         quantity,
         priceAtAdd: PROMO_UNIT_PRICE,
+        batchId,
       });
     });
 
