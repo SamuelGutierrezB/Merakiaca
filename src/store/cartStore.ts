@@ -1,10 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartItem } from "@/types";
+import { getShippingCost, type DeliveryType } from "@/config/shipping";
 
 interface CartStore {
   items: CartItem[];
   loading: boolean;
+  deliveryType: DeliveryType;
 
   addItem: (item: Omit<CartItem, "quantity"> & { quantity?: number }) => void;
   removeItem: (productId: string, fabricId: string, priceAtAdd: number) => void;
@@ -15,6 +17,8 @@ interface CartStore {
     quantity: number,
   ) => void;
   clearCart: () => void;
+  setDeliveryType: (deliveryType: DeliveryType) => void;
+  getShippingCost: () => number;
   getTotal: () => number;
   getItemCount: () => number;
 }
@@ -24,6 +28,7 @@ export const useCartStore = create<CartStore>()(
     (set, get) => ({
       items: [],
       loading: false,
+      deliveryType: "pickup",
 
       addItem: (item) => {
         const quantity = item.quantity || 1;
@@ -83,6 +88,15 @@ export const useCartStore = create<CartStore>()(
 
       clearCart: () => {
         set({ items: [] });
+      },
+
+      setDeliveryType: (deliveryType) => {
+        set({ deliveryType });
+      },
+
+      getShippingCost: () => {
+        const { deliveryType } = get();
+        return getShippingCost(deliveryType);
       },
 
       getTotal: () => {

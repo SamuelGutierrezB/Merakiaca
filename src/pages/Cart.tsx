@@ -8,13 +8,23 @@ import {
   PROMO_PRODUCT_ID,
   PROMO_UNIT_PRICE,
 } from "@/config/christmasPromo";
+import DeliveryTypeSelector from "@/components/checkout/DeliveryTypeSelector";
+import PaymentMethodsInfo from "@/components/checkout/PaymentMethodsInfo";
 
 const isPromoLine = (item: { productId: string; priceAtAdd: number }) =>
   item.productId === PROMO_PRODUCT_ID && item.priceAtAdd === PROMO_UNIT_PRICE;
 
 export default function Cart() {
-  const { items, removeItem, updateQuantity, clearCart, getTotal } =
-    useCartStore();
+  const {
+    items,
+    removeItem,
+    updateQuantity,
+    clearCart,
+    getTotal,
+    deliveryType,
+    setDeliveryType,
+    getShippingCost,
+  } = useCartStore();
 
   const removePromoPackage = (batchId: string | undefined) => {
     items
@@ -194,6 +204,20 @@ export default function Cart() {
                 </div>
               </div>
             ))}
+
+            {/* Modalidad de entrega */}
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md dark:shadow-gray-900 p-4 sm:p-6">
+              <h2 className="text-lg sm:text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">
+                ¿Cómo deseas recibir tu pedido?
+              </h2>
+              <DeliveryTypeSelector
+                value={deliveryType}
+                onChange={setDeliveryType}
+              />
+            </div>
+
+            {/* Formas de pago (informativo) */}
+            <PaymentMethodsInfo />
           </div>
 
           {/* Resumen */}
@@ -212,12 +236,16 @@ export default function Cart() {
                 </div>
                 <div className="flex justify-between text-gray-600 dark:text-gray-300">
                   <span>Envío:</span>
-                  <span className="font-semibold">A calcular</span>
+                  <span className="font-semibold">
+                    {getShippingCost() === 0
+                      ? "Sin costo"
+                      : formatPrice(getShippingCost())}
+                  </span>
                 </div>
                 <div className="border-t border-gray-200 dark:border-gray-700 pt-3 flex justify-between text-lg font-bold">
                   <span>Total:</span>
                   <span className="text-gray-900 dark:text-gray-100">
-                    {formatPrice(getTotal())}
+                    {formatPrice(getTotal() + getShippingCost())}
                   </span>
                 </div>
               </div>

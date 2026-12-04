@@ -13,6 +13,9 @@ import { createOrder } from "@/services/orders.service";
 import { createMercadoPagoPreference } from "@/services/mercadopago.service";
 import type { OrderItem, Address } from "@/types/order.types";
 import BranchMap from "@/components/common/BranchMap";
+import DeliveryTypeSelector from "@/components/checkout/DeliveryTypeSelector";
+import PaymentMethodsInfo from "@/components/checkout/PaymentMethodsInfo";
+import { SHIPPING_COSTS, getShippingCost } from "@/config/shipping";
 
 const pickupSchema = z.object({
   fullName: z
@@ -74,19 +77,12 @@ const addressSchema = z.object({
 type PickupFormData = z.infer<typeof pickupSchema>;
 type AddressFormData = z.infer<typeof addressSchema>;
 
-const SHIPPING_COSTS = {
-  local: 150,
-  foreign: 150,
-} as const;
-
 export default function Checkout() {
   const navigate = useNavigate();
-  const { items, getTotal, clearCart } = useCartStore();
+  const { items, getTotal, clearCart, deliveryType, setDeliveryType } =
+    useCartStore();
   const { user } = useAuthStore();
   const [isProcessing, setIsProcessing] = useState(false);
-  const [deliveryType, setDeliveryType] = useState<
-    "pickup" | "shippingLocal" | "shippingForeign"
-  >("pickup");
   const [selectedBranch, setSelectedBranch] = useState<string>("");
 
   const pickupForm = useForm<PickupFormData>({
@@ -111,13 +107,7 @@ export default function Checkout() {
   }
 
   const subtotal = getTotal();
-  // Lógica de envío
-  const shipping =
-    deliveryType === "pickup"
-      ? 0
-      : deliveryType === "shippingLocal"
-        ? SHIPPING_COSTS.local
-        : SHIPPING_COSTS.foreign;
+  const shipping = getShippingCost(deliveryType);
   const tax = 0; // Gratis por ahora
   const total = subtotal + shipping + tax;
 
@@ -228,60 +218,15 @@ export default function Checkout() {
                 <h2 className="text-xl sm:text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">
                   Método de Entrega
                 </h2>
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setDeliveryType("pickup")}
-                    className={`p-4 rounded-lg border-2 transition-all ${
-                      deliveryType === "pickup"
-                        ? "border-[#2391C3] bg-[#2391C3]/5"
-                        : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 dark:border-gray-600"
-                    }`}
-                  >
-                    <div className="text-4xl mb-2">📦</div>
-                    <h3 className="font-bold text-gray-800 dark:text-gray-100">
-                      Recolección en Sucursal
-                    </h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
-                      Entregas locales (Guadalajara) - Sin costo
-                    </p>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeliveryType("shippingLocal")}
-                    className={`p-4 rounded-lg border-2 transition-all ${
-                      deliveryType === "shippingLocal"
-                        ? "border-[#2391C3] bg-[#2391C3]/5"
-                        : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 dark:border-gray-600"
-                    }`}
-                  >
-                    <div className="text-4xl mb-2">🚚</div>
-                    <h3 className="font-bold text-gray-800 dark:text-gray-100">
-                      Envío Local a Domicilio
-                    </h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
-                      Zona metropolitana - {formatPrice(SHIPPING_COSTS.local)}
-                    </p>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeliveryType("shippingForeign")}
-                    className={`p-4 rounded-lg border-2 transition-all ${
-                      deliveryType === "shippingForeign"
-                        ? "border-[#2391C3] bg-[#2391C3]/5"
-                        : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 dark:border-gray-600"
-                    }`}
-                  >
-                    <div className="text-4xl mb-2">📮</div>
-                    <h3 className="font-bold text-gray-800 dark:text-gray-100">
-                      Envío Foráneo a Domicilio
-                    </h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
-                      Paquetería nacional -{" "}
-                      {formatPrice(SHIPPING_COSTS.foreign)}
-                    </p>
-                  </button>
-                </div>
+                <DeliveryTypeSelector
+                  value={deliveryType}
+                  onChange={setDeliveryType}
+                />
+              </div>
+
+              {/* Formas de pago (informativo) */}
+              <div className="mb-6">
+                <PaymentMethodsInfo />
               </div>
 
               {/* Formulario según tipo de entrega */}
@@ -617,10 +562,10 @@ export default function Checkout() {
                     ? "Las entregas locales no tienen costo."
                     : deliveryType === "shippingLocal"
                       ? `El costo de envío local es de ${formatPrice(
-                          SHIPPING_COSTS.local,
+                          SHIPPING_COSTS.shippingLocal,
                         )}.`
                       : `El costo de envío foráneo es de ${formatPrice(
-                          SHIPPING_COSTS.foreign,
+                          SHIPPING_COSTS.shippingForeign,
                         )}.`}
                 </p>
               </div>

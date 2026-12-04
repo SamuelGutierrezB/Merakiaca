@@ -42,4 +42,3 @@ export const PRIMARY_ADMIN_EMAIL =
   "";
 
 export const TAX_RATE = 0.16; // 16% IVA
-export const SHIPPING_COST = 99; // Costo de envío fijo
