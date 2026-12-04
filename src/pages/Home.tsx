@@ -7,6 +7,9 @@ import BranchMap from "@/components/common/BranchMap";
 import { getActiveProducts } from "@/services/products.service";
 import type { Product } from "@/types";
 import logo from "@/assets/logo.png";
+import promoBanner from "@/assets/promo-navidad-2026.jpeg";
+import { ROUTES } from "@/utils/constants";
+import { isPromoActive } from "@/config/christmasPromo";
 
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -83,6 +86,21 @@ export default function Home() {
 
   return (
     <Layout>
+      {/* Banner Promoción Navideña */}
+      {isPromoActive() && (
+        <section className="max-w-2xl mx-auto px-4 pt-6 sm:pt-10">
+          <Link to={ROUTES.PROMO_CHRISTMAS} className="block group">
+            <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl border-4 border-[#F5E63C] overflow-hidden transition-transform group-hover:scale-[1.02]">
+              <img
+                src={promoBanner}
+                alt="Promoción navideña: 5 antifaces por $450"
+                className="w-full h-auto"
+              />
+            </div>
+          </Link>
+        </section>
+      )}
+
       {/* Hero Section */}
       <section id="inicio" className="max-w-7xl mx-auto px-4 py-8 sm:py-16">
         <div className="grid md:grid-cols-2 gap-8 sm:gap-12 items-center">

@@ -4,6 +4,7 @@ export const ROUTES = {
   HOME: "/",
   PRODUCTS: "/productos",
   PRODUCT_DETAIL: "/producto/:id",
+  PROMO_CHRISTMAS: "/promocion-navidad",
   CART: "/carrito",
   CHECKOUT: "/checkout",
   ORDER_CONFIRMATION: "/orden/:id",

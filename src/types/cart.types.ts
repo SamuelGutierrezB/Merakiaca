@@ -20,10 +20,11 @@ export interface CartStore {
   items: CartItem[];
   loading: boolean;
   addItem: (item: Omit<CartItem, "quantity"> & { quantity?: number }) => void;
-  removeItem: (productId: string, fabricId: string) => void;
+  removeItem: (productId: string, fabricId: string, priceAtAdd: number) => void;
   updateQuantity: (
     productId: string,
     fabricId: string,
+    priceAtAdd: number,
     quantity: number,
   ) => void;
   clearCart: () => void;

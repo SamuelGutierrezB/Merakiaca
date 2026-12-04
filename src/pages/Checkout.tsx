@@ -556,7 +556,7 @@ export default function Checkout() {
               <div className="space-y-3 mb-4 border-b pb-4">
                 {items.map((item) => (
                   <div
-                    key={`${item.productId}-${item.fabricId}`}
+                    key={`${item.productId}-${item.fabricId}-${item.priceAtAdd}`}
                     className="flex justify-between text-sm"
                   >
                     <div className="flex-1">

@@ -9,6 +9,7 @@ import Home from "@/pages/Home";
 import Login from "@/pages/Login";
 import Products from "@/pages/Products";
 import ProductDetail from "@/pages/ProductDetail";
+import ChristmasPromo from "@/pages/ChristmasPromo";
 import Cart from "@/pages/Cart";
 import Checkout from "@/pages/Checkout";
 import MyOrders from "@/pages/MyOrders";
@@ -34,6 +35,7 @@ export const AppRouter = () => {
         <Route path={ROUTES.PRODUCTS} element={<Products />} />
         <Route path={ROUTES.PRODUCT_DETAIL} element={<ProductDetail />} />
         <Route path="/products/:id" element={<ProductDetail />} />
+        <Route path={ROUTES.PROMO_CHRISTMAS} element={<ChristmasPromo />} />
         <Route path="/debug" element={<DebugAuth />} />
         <Route path={ROUTES.ORDER_SUCCESS} element={<OrderResult />} />
         <Route path={ROUTES.ORDER_FAILURE} element={<OrderResult />} />

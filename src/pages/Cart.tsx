@@ -64,7 +64,7 @@ export default function Cart() {
           <div className="lg:col-span-2 space-y-4">
             {items.map((item) => (
               <div
-                key={`${item.productId}-${item.fabricId}`}
+                key={`${item.productId}-${item.fabricId}-${item.priceAtAdd}`}
                 className="bg-white dark:bg-gray-800 rounded-lg shadow-md dark:shadow-gray-900 p-4 sm:p-6"
               >
                 <div className="flex gap-4">
@@ -105,6 +105,7 @@ export default function Cart() {
                             updateQuantity(
                               item.productId,
                               item.fabricId,
+                              item.priceAtAdd,
                               item.quantity - 1,
                             )
                           }
@@ -120,6 +121,7 @@ export default function Cart() {
                             updateQuantity(
                               item.productId,
                               item.fabricId,
+                              item.priceAtAdd,
                               item.quantity + 1,
                             )
                           }
@@ -131,7 +133,11 @@ export default function Cart() {
 
                       <button
                         onClick={() =>
-                          removeItem(item.productId, item.fabricId)
+                          removeItem(
+                            item.productId,
+                            item.fabricId,
+                            item.priceAtAdd,
+                          )
                         }
                         className="text-red-600 hover:text-red-700 dark:text-red-300 p-2 transition-colors"
                         title="Eliminar del carrito"

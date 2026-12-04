@@ -14,6 +14,12 @@ import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { formatPrice } from "@/utils/formatters";
+import {
+  PROMO_PRODUCT_ID,
+  PROMO_BUNDLE_PRICE,
+  isPromoActive,
+} from "@/config/christmasPromo";
+import { ROUTES } from "@/utils/constants";
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
@@ -262,6 +268,28 @@ export default function ProductDetail() {
             <div className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">
               {formatPrice(product.basePrice)}
             </div>
+
+            {product.id === PROMO_PRODUCT_ID && isPromoActive() && (
+              <Link
+                to={ROUTES.PROMO_CHRISTMAS}
+                className="flex items-center gap-3 rounded-xl border-2 border-[#F5E63C] bg-[#8A4A86]/5 dark:bg-[#8A4A86]/10 px-4 py-3 transition-colors hover:bg-[#8A4A86]/10"
+              >
+                <span className="text-2xl">🎁</span>
+                <span className="text-sm sm:text-base text-gray-800 dark:text-gray-100">
+                  <span className="font-bold text-[#8A4A86]">
+                    Promoción navideña:
+                  </span>{" "}
+                  elige 5 y combina diseños por{" "}
+                  <span className="font-bold">
+                    {formatPrice(PROMO_BUNDLE_PRICE)}
+                  </span>
+                  .{" "}
+                  <span className="font-semibold text-[#2391C3] underline">
+                    Armar mi paquete →
+                  </span>
+                </span>
+              </Link>
+            )}
 
             <div className="prose max-w-none">
               {product.description !== "sin descripcion" && (

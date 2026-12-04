@@ -7,10 +7,11 @@ interface CartStore {
   loading: boolean;
 
   addItem: (item: Omit<CartItem, "quantity"> & { quantity?: number }) => void;
-  removeItem: (productId: string, fabricId: string) => void;
+  removeItem: (productId: string, fabricId: string, priceAtAdd: number) => void;
   updateQuantity: (
     productId: string,
     fabricId: string,
+    priceAtAdd: number,
     quantity: number,
   ) => void;
   clearCart: () => void;
@@ -33,7 +34,8 @@ export const useCartStore = create<CartStore>()(
           const existingItemIndex = state.items.findIndex(
             (i) =>
               i.productId === newItem.productId &&
-              i.fabricId === newItem.fabricId,
+              i.fabricId === newItem.fabricId &&
+              i.priceAtAdd === newItem.priceAtAdd,
           );
 
           if (existingItemIndex !== -1) {
@@ -48,24 +50,30 @@ export const useCartStore = create<CartStore>()(
         });
       },
 
-      removeItem: (productId, fabricId) => {
+      removeItem: (productId, fabricId, priceAtAdd) => {
         set((state) => ({
           items: state.items.filter(
             (item) =>
-              !(item.productId === productId && item.fabricId === fabricId),
+              !(
+                item.productId === productId &&
+                item.fabricId === fabricId &&
+                item.priceAtAdd === priceAtAdd
+              ),
           ),
         }));
       },
 
-      updateQuantity: (productId, fabricId, quantity) => {
+      updateQuantity: (productId, fabricId, priceAtAdd, quantity) => {
         if (quantity <= 0) {
-          get().removeItem(productId, fabricId);
+          get().removeItem(productId, fabricId, priceAtAdd);
           return;
         }
 
         set((state) => ({
           items: state.items.map((item) =>
-            item.productId === productId && item.fabricId === fabricId
+            item.productId === productId &&
+            item.fabricId === fabricId &&
+            item.priceAtAdd === priceAtAdd
               ? { ...item, quantity }
               : item,
           ),
