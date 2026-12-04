@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { ShoppingCartIcon } from "@heroicons/react/24/outline";
+import {
+  ShoppingCartIcon,
+  MinusIcon,
+  PlusIcon,
+} from "@heroicons/react/24/outline";
 import { Heart } from "lucide-react";
 import toast from "react-hot-toast";
 import Layout from "@/components/layout/Layout";
@@ -31,7 +35,7 @@ export default function ProductDetail() {
   const [selectedFabric, setSelectedFabric] = useState<
     FabricOption | undefined
   >();
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState<number | "">(1);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const addToCart = useCartStore((state) => state.addItem);
 
@@ -77,6 +81,22 @@ export default function ProductDetail() {
     }
   };
 
+  const stock = selectedFabric?.stock || 1;
+
+  const decrementQuantity = () => {
+    setQuantity((prev) => {
+      const current = prev === "" ? 0 : prev;
+      return Math.max(1, current - 1);
+    });
+  };
+
+  const incrementQuantity = () => {
+    setQuantity((prev) => {
+      const current = prev === "" ? 0 : prev;
+      return Math.min(stock, current + 1);
+    });
+  };
+
   const handleAddToCart = () => {
     if (!product || !selectedFabric) {
       toast.error("Selecciona una opción de tela");
@@ -85,6 +105,11 @@ export default function ProductDetail() {
 
     if (selectedFabric.stock === 0) {
       toast.error("Esta tela está agotada");
+      return;
+    }
+
+    if (quantity === "" || quantity < 1) {
+      toast.error("Ingresa una cantidad válida");
       return;
     }
 
@@ -374,14 +399,49 @@ export default function ProductDetail() {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
                 Cantidad
               </label>
-              <input
-                type="number"
-                min="1"
-                max={selectedFabric?.stock || 1}
-                value={quantity}
-                onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
-                className="w-24 px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-[#2391C3] focus:border-transparent"
-              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={decrementQuantity}
+                  disabled={quantity !== "" && quantity <= 1}
+                  className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  aria-label="Disminuir cantidad"
+                >
+                  <MinusIcon className="h-4 w-4 text-gray-600 dark:text-gray-300" />
+                </button>
+                <input
+                  type="number"
+                  min="1"
+                  max={stock}
+                  value={quantity}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    if (raw === "") {
+                      setQuantity("");
+                      return;
+                    }
+                    const parsed = parseInt(raw, 10);
+                    if (!Number.isNaN(parsed)) {
+                      setQuantity(parsed);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (quantity === "" || quantity < 1) {
+                      setQuantity(1);
+                    }
+                  }}
+                  className="w-16 px-2 py-2 text-center border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-[#2391C3] focus:border-transparent [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]"
+                />
+                <button
+                  type="button"
+                  onClick={incrementQuantity}
+                  disabled={quantity !== "" && quantity >= stock}
+                  className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  aria-label="Aumentar cantidad"
+                >
+                  <PlusIcon className="h-4 w-4 text-gray-600 dark:text-gray-300" />
+                </button>
+              </div>
             </div>
 
             {/* Botón agregar al carrito */}
