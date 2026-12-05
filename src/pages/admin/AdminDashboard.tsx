@@ -28,6 +28,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import AdminJoyride from "@/components/admin/AdminJoyride";
+import CartConversionReport from "@/components/admin/CartConversionReport";
 import {
   getDashboardStats,
   getRevenueByMonth,
@@ -373,6 +374,8 @@ export default function AdminDashboard() {
             </BarChart>
           </ResponsiveContainer>
         </div>
+
+        <CartConversionReport />
       </div>
     </Layout>
   );

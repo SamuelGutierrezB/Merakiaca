@@ -20,6 +20,10 @@ exports.onProductStockChanged = onProductStockChanged;
 
 const db = getFirestore();
 const mercadoPagoAccessToken = defineSecret("MERCADOPAGO_ACCESS_TOKEN");
+const posthogPersonalApiKey = defineSecret("POSTHOG_PERSONAL_API_KEY");
+const POSTHOG_API_HOST = "https://us.posthog.com";
+const POSTHOG_PROJECT_ID = "789068";
+const USERS_COLLECTION = "users";
 const DEFAULT_SITE_URL = "https://merakiaca.com";
 const WEBHOOK_URL =
   "https://us-central1-merakiaca-3a05a.cloudfunctions.net/mpWebhook";
@@ -578,3 +582,115 @@ exports.mpWebhook = onRequest(
 );
 
 exports.applyOrderPaymentUpdate = applyOrderPaymentUpdate;
+
+const isValidDateString = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+const runPostHogHogQLQuery = async (hogql, apiKey) => {
+  const response = await fetch(
+    `${POSTHOG_API_HOST}/api/projects/${POSTHOG_PROJECT_ID}/query/`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        query: { kind: "HogQLQuery", query: hogql },
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`PostHog query failed (${response.status}): ${text}`);
+  }
+
+  return response.json();
+};
+
+/**
+ * Reporte de conversión del carrito (MRK-023): cuenta vistas de producto y
+ * clicks de "agregar al carrito"/"proceder al pago" vía PostHog, y órdenes
+ * con pago aprobado directamente desde Firestore (fuente de verdad real,
+ * no hace falta correlacionarlo con PostHog).
+ */
+exports.getCartConversionReport = onRequest(
+  { region: "us-central1", secrets: [posthogPersonalApiKey] },
+  (req, res) => {
+    corsMiddleware(req, res, async () => {
+      try {
+        if (req.method === "OPTIONS") {
+          return res.status(204).send("");
+        }
+
+        if (req.method !== "POST") {
+          return res.status(405).json({ error: "Method not allowed" });
+        }
+
+        const authHeader = req.headers.authorization;
+        if (!authHeader) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+
+        let uid;
+        try {
+          const decodedToken = await verifyIdToken(authHeader);
+          uid = decodedToken.uid;
+        } catch (err) {
+          return res.status(401).json({ error: "Invalid token" });
+        }
+
+        const userSnap = await db.collection(USERS_COLLECTION).doc(uid).get();
+        if (!userSnap.exists || userSnap.data().isAdmin !== true) {
+          return res.status(403).json({ error: "Admin access required" });
+        }
+
+        const { from, to } = req.body;
+        if (!isValidDateString(from) || !isValidDateString(to)) {
+          return res
+            .status(400)
+            .json({ error: "from/to must be YYYY-MM-DD dates" });
+        }
+
+        const eventCountsResult = await runPostHogHogQLQuery(
+          `SELECT event, count() FROM events
+           WHERE event IN ('$pageview', 'agregar_al_carrito', 'proceder_al_pago')
+             AND timestamp >= toDateTime('${from}')
+             AND timestamp < toDateTime('${to}') + INTERVAL 1 DAY
+             AND (event != '$pageview' OR properties.$pathname LIKE '/producto/%')
+           GROUP BY event`,
+          posthogPersonalApiKey.value(),
+        );
+
+        const counts = { productViews: 0, addToCart: 0, proceedToCheckout: 0 };
+        for (const [event, count] of eventCountsResult.results || []) {
+          if (event === "$pageview") counts.productViews = Number(count);
+          if (event === "agregar_al_carrito") counts.addToCart = Number(count);
+          if (event === "proceder_al_pago")
+            counts.proceedToCheckout = Number(count);
+        }
+
+        const fromDate = new Date(`${from}T00:00:00Z`);
+        const toDate = new Date(`${to}T23:59:59.999Z`);
+        const ordersSnap = await db
+          .collection(ORDERS_COLLECTION)
+          .where("paymentStatus", "==", "approved")
+          .where("createdAt", ">=", Timestamp.fromDate(fromDate))
+          .where("createdAt", "<=", Timestamp.fromDate(toDate))
+          .get();
+
+        return res.status(200).json({
+          from,
+          to,
+          productViews: counts.productViews,
+          addToCart: counts.addToCart,
+          proceedToCheckout: counts.proceedToCheckout,
+          completedOrders: ordersSnap.size,
+        });
+      } catch (error) {
+        console.error("Error in getCartConversionReport:", error);
+        return res.status(500).json({ error: "Internal error" });
+      }
+    });
+  },
+);
