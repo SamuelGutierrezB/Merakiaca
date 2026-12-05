@@ -90,3 +90,63 @@ test("rounds unit price and totalPrice to 2 decimals", () => {
   assert.equal(result.items[0].unitPrice, 33.33);
   assert.equal(result.items[0].totalPrice, 99.99);
 });
+
+// MRK-025: la promo navideña cobraba el precio completo del catálogo ($110) en
+// vez del precio de paquete ($90) porque el backend no sabía de la promo.
+const PROMO_PRODUCT_ID = "ehZE60LvzBWD5hfEeJEC";
+const PROMO_FABRIC_ID = "fabric_1784252092997_uauozqymn";
+
+function makePromoProduct() {
+  return makeProduct({
+    id: PROMO_PRODUCT_ID,
+    basePrice: 90,
+    fabrics: [{ id: PROMO_FABRIC_ID, priceModifier: 20 }], // precio real $110/u
+  });
+}
+
+test("charges the $90 bundle price for a complete 5-piece promo order", () => {
+  const productsById = new Map([[PROMO_PRODUCT_ID, makePromoProduct()]]);
+  const items = Array.from({ length: 5 }, () => ({
+    productId: PROMO_PRODUCT_ID,
+    fabricId: PROMO_FABRIC_ID,
+    quantity: 1,
+    unitPrice: 999,
+  }));
+
+  const result = calculateValidatedOrderItems(items, productsById);
+
+  assert.equal(result.subtotal, 450);
+  assert.ok(result.items.every((item) => item.unitPrice === 90));
+});
+
+test("charges full catalog price when the promo bundle is incomplete (e.g. only 3 pieces)", () => {
+  const productsById = new Map([[PROMO_PRODUCT_ID, makePromoProduct()]]);
+  const items = Array.from({ length: 3 }, () => ({
+    productId: PROMO_PRODUCT_ID,
+    fabricId: PROMO_FABRIC_ID,
+    quantity: 1,
+    unitPrice: 90,
+  }));
+
+  const result = calculateValidatedOrderItems(items, productsById);
+
+  assert.equal(result.subtotal, 330); // 3 * 110, no se otorga el descuento
+});
+
+test("charges full catalog price for a non-promo fabric of the same product", () => {
+  const productsById = new Map([[PROMO_PRODUCT_ID, makePromoProduct()]]);
+  const items = Array.from({ length: 5 }, () => ({
+    productId: PROMO_PRODUCT_ID,
+    fabricId: "non-promo-fabric",
+    quantity: 1,
+    unitPrice: 90,
+  }));
+  productsById.get(PROMO_PRODUCT_ID).fabrics.push({
+    id: "non-promo-fabric",
+    priceModifier: 20,
+  });
+
+  const result = calculateValidatedOrderItems(items, productsById);
+
+  assert.equal(result.subtotal, 550); // 5 * 110, tela fuera de la lista de la promo
+});

@@ -5,10 +5,34 @@ const toSafeNumber = (value, fallback = 0) => {
 
 const round2 = (value) => Math.round(value * 100) / 100;
 
+// Promoción navideña "5 antifaces por $450" (ver MRK-019). Debe mantenerse igual
+// a src/config/christmasPromo.ts — no se puede importar directo porque functions/
+// corre como paquete CommonJS separado del frontend.
+const PROMO_PRODUCT_ID = "ehZE60LvzBWD5hfEeJEC";
+const PROMO_FABRIC_IDS = new Set([
+  "fabric_1782091035751_mzozie0hk",
+  "fabric_1782092988558_td3ecbjll",
+  "fabric_1782093055495_ip6k639s5",
+  "fabric_1784251263168_5trgor78c",
+  "fabric_1784252092997_uauozqymn",
+  "fabric_1784252354544_69wdyagbw",
+]);
+const PROMO_BUNDLE_SIZE = 5;
+const PROMO_UNIT_PRICE = 450 / PROMO_BUNDLE_SIZE;
+const PROMO_END_DATE = new Date("2026-12-22T05:59:59.999Z");
+
+const isPromoEligibleItem = (item) =>
+  item.productId === PROMO_PRODUCT_ID && PROMO_FABRIC_IDS.has(item.fabricId);
+
 /**
  * Recalcula precios de una orden a partir del catalogo real (products), ignorando
  * cualquier unitPrice/total que haya mandado el cliente. Esta es la unica fuente de
  * verdad para lo que se le cobra a un cliente via Mercado Pago (ver MRK-012).
+ *
+ * Caso especial: la promo navideña de MRK-019 cobra un precio fijo por unidad
+ * ($90) solo cuando el pedido trae el paquete completo de 5 piezas elegibles y
+ * la promo sigue vigente — nunca se confia en el unitPrice que manda el cliente,
+ * solo se reconoce la regla de negocio del paquete completo.
  *
  * @param {Array<{productId: string, fabricId: string, quantity: number}>} items
  * @param {Map<string, {basePrice: number, fabrics: Array<{id: string, priceModifier: number}>}>} productsById
@@ -18,6 +42,18 @@ function calculateValidatedOrderItems(items, productsById) {
   if (!Array.isArray(items) || items.length === 0) {
     throw new Error("Order has no valid items");
   }
+
+  const promoEligibleUnits = items.reduce((count, item) => {
+    if (!isPromoEligibleItem(item)) {
+      return count;
+    }
+    return count + toSafeNumber(item.quantity, 0);
+  }, 0);
+
+  const promoApplies =
+    new Date() <= PROMO_END_DATE &&
+    promoEligibleUnits > 0 &&
+    promoEligibleUnits % PROMO_BUNDLE_SIZE === 0;
 
   const validatedItems = items.map((item) => {
     const product = productsById.get(item.productId);
@@ -35,9 +71,12 @@ function calculateValidatedOrderItems(items, productsById) {
       throw new Error(`Invalid quantity for product ${item.productId}: ${item.quantity}`);
     }
 
-    const unitPrice = round2(
-      toSafeNumber(product.basePrice, 0) + toSafeNumber(fabric.priceModifier, 0),
-    );
+    const unitPrice =
+      promoApplies && isPromoEligibleItem(item)
+        ? round2(PROMO_UNIT_PRICE)
+        : round2(
+            toSafeNumber(product.basePrice, 0) + toSafeNumber(fabric.priceModifier, 0),
+          );
     const totalPrice = round2(unitPrice * quantity);
 
     return {
