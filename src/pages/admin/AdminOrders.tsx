@@ -32,6 +32,7 @@ import {
   type OrderFilterCriteria,
 } from "@/utils/orderFilters";
 import { formatPaymentMethodLabel } from "@/utils/paymentMethod";
+import { buildWhatsAppLink } from "@/utils/whatsappTemplates";
 import type { Order, OrderStatus, PaymentStatus } from "@/types/order.types";
 import { useAuthStore } from "@/store/authStore";
 import toast from "react-hot-toast";
@@ -279,16 +280,6 @@ export default function AdminOrders() {
       console.error("Error updating payment status:", error);
       toast.error("Error al actualizar el estado de pago");
     }
-  };
-
-  const buildWhatsAppLink = (order: Order) => {
-    const phone = order.shippingAddress.phone.replace(/\D/g, "");
-    const name = order.shippingAddress.fullName.split(" ")[0];
-    const statusLabel = STATUS_LABELS[order.status] || order.status;
-    const paymentLabel =
-      PAYMENT_STATUS_LABELS[order.paymentStatus] || order.paymentStatus;
-    const text = `Hola ${name}! 👋 Te escribimos de *Meraki aca®* sobre tu pedido *#${order.id.slice(0, 8)}*.\n\n📦 Estado: ${statusLabel}\n💳 Pago: ${paymentLabel}\n💰 Total: ${formatPrice(order.total)}\n\n¿Tienes alguna duda?`;
-    return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
   };
 
   const copyAddress = async (order: Order) => {
