@@ -17,6 +17,7 @@ import ProductReviews from "@/components/products/ProductReviews";
 import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
 import { useWishlistStore } from "@/store/wishlistStore";
+import posthog from "@/services/posthog";
 import { formatPrice } from "@/utils/formatters";
 import {
   PROMO_PRODUCT_ID,
@@ -126,6 +127,13 @@ export default function ProductDetail() {
       fabricName: selectedFabric.name,
       quantity,
       priceAtAdd: product.basePrice + selectedFabric.priceModifier,
+    });
+
+    posthog.capture("agregar_al_carrito", {
+      productId: product.id,
+      productName: product.name,
+      fabricId: selectedFabric.id,
+      quantity,
     });
 
     toast.success("Producto agregado al carrito");

@@ -10,6 +10,7 @@ import {
 } from "@/config/christmasPromo";
 import DeliveryTypeSelector from "@/components/checkout/DeliveryTypeSelector";
 import PaymentMethodsInfo from "@/components/checkout/PaymentMethodsInfo";
+import posthog from "@/services/posthog";
 
 const isPromoLine = (item: { productId: string; priceAtAdd: number }) =>
   item.productId === PROMO_PRODUCT_ID && item.priceAtAdd === PROMO_UNIT_PRICE;
@@ -252,6 +253,13 @@ export default function Cart() {
 
               <Link
                 to="/checkout"
+                onClick={() =>
+                  posthog.capture("proceder_al_pago", {
+                    deliveryType,
+                    itemCount: items.length,
+                    total: getTotal() + getShippingCost(),
+                  })
+                }
                 className="block w-full bg-[#2391C3] hover:bg-[#1A6B8E] text-white font-bold py-4 rounded-lg transition-colors shadow-lg mb-3 text-center"
               >
                 Proceder al Pago
