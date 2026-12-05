@@ -24,6 +24,8 @@ const posthogPersonalApiKey = defineSecret("POSTHOG_PERSONAL_API_KEY");
 const POSTHOG_API_HOST = "https://us.posthog.com";
 const POSTHOG_PROJECT_ID = "789068";
 const USERS_COLLECTION = "users";
+// Debe mantenerse igual a isAdminEmail() en firestore.rules.
+const ADMIN_EMAILS = ["samugutibarona@gmail.com", "merakiaca.c@gmail.com"];
 const DEFAULT_SITE_URL = "https://merakiaca.com";
 const WEBHOOK_URL =
   "https://us-central1-merakiaca-3a05a.cloudfunctions.net/mpWebhook";
@@ -633,15 +635,19 @@ exports.getCartConversionReport = onRequest(
         }
 
         let uid;
+        let email;
         try {
           const decodedToken = await verifyIdToken(authHeader);
           uid = decodedToken.uid;
+          email = decodedToken.email;
         } catch (err) {
           return res.status(401).json({ error: "Invalid token" });
         }
 
         const userSnap = await db.collection(USERS_COLLECTION).doc(uid).get();
-        if (!userSnap.exists || userSnap.data().isAdmin !== true) {
+        const isAdminField = userSnap.exists && userSnap.data().isAdmin === true;
+        const isAdminEmail = ADMIN_EMAILS.includes(email);
+        if (!isAdminField && !isAdminEmail) {
           return res.status(403).json({ error: "Admin access required" });
         }
 
