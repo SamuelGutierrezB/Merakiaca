@@ -61,6 +61,29 @@ html.dark body {
   transform: none;
 }
 
+/* Gentle "pay attention" breathing glow for low-stock warning icons */
+@keyframes warnPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 rgba(245, 158, 11, 0));
+  }
+  50% {
+    transform: scale(1.2);
+    filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.7));
+  }
+}
+
+.animate-warn-pulse {
+  animation: warnPulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-warn-pulse {
+    animation: none;
+  }
+}
+
 /* Subtle shimmer sweep for high-priority CTAs (e.g. "pay now" on a pending order) */
 @keyframes shimmerSweep {
   0% {

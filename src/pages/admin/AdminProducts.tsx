@@ -324,7 +324,7 @@ export default function AdminProducts() {
                             </span>
                             {hasLowStockFabric(product.fabrics) && (
                               <span title="Al menos una tela con stock bajo (≤3 unidades)">
-                                <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0" />
+                                <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0 animate-warn-pulse" />
                               </span>
                             )}
                           </div>
@@ -436,7 +436,7 @@ export default function AdminProducts() {
                           </span>
                           {hasLowStockFabric(product.fabrics) && (
                             <span title="Al menos una tela con stock bajo (≤3 unidades)">
-                              <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0" />
+                              <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0 animate-warn-pulse" />
                             </span>
                           )}
                         </div>
