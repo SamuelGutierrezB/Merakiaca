@@ -41,6 +41,8 @@ export default function Header() {
           {/* Logo - Centrado en móvil, izquierda en desktop */}
           <Link
             to="/"
+            data-ph-autocapture
+            data-ph-capture-attribute-zone="nav_logo"
             className="absolute left-1/2 -translate-x-1/2 sm:relative sm:left-0 sm:translate-x-0"
           >
             <img
@@ -54,12 +56,16 @@ export default function Header() {
           <nav className="hidden sm:flex items-center gap-6">
             <Link
               to="/"
+              data-ph-autocapture
+              data-ph-capture-attribute-zone="nav_home"
               className="text-[#2391C3] hover:text-[#1A6B8E] font-semibold transition-colors"
             >
               Inicio
             </Link>
             <Link
               to="/productos"
+              data-ph-autocapture
+              data-ph-capture-attribute-zone="nav_products"
               className="text-[#2391C3] hover:text-[#1A6B8E] font-semibold transition-colors"
             >
               Productos
@@ -69,6 +75,8 @@ export default function Header() {
               <>
                 <Link
                   to="/carrito"
+                  data-ph-autocapture
+                  data-ph-capture-attribute-zone="nav_cart"
                   className="relative text-[#2391C3] hover:text-[#1A6B8E] font-semibold transition-colors flex items-center gap-2"
                 >
                   <ShoppingCart className="h-5 w-5" />
@@ -82,6 +90,8 @@ export default function Header() {
 
                 <Link
                   to={ROUTES.WISHLIST}
+                  data-ph-autocapture
+                  data-ph-capture-attribute-zone="nav_wishlist"
                   className="text-[#2391C3] hover:text-[#1A6B8E] font-semibold transition-colors flex items-center gap-2"
                 >
                   <Heart className="h-5 w-5" />
@@ -90,6 +100,8 @@ export default function Header() {
 
                 <Link
                   to={ROUTES.MY_ORDERS}
+                  data-ph-autocapture
+                  data-ph-capture-attribute-zone="nav_my_orders"
                   className="text-[#2391C3] hover:text-[#1A6B8E] font-semibold transition-colors flex items-center gap-2"
                 >
                   <Package className="h-5 w-5" />
@@ -130,6 +142,8 @@ export default function Header() {
             {(!user || isAnonymous) && (
               <Link
                 to="/login"
+                data-ph-autocapture
+                data-ph-capture-attribute-zone="nav_login"
                 className="bg-[#2391C3] hover:bg-[#1A6B8E] text-white px-4 py-2 rounded-lg font-semibold transition-colors"
               >
                 Iniciar Sesión
@@ -151,7 +165,12 @@ export default function Header() {
           </nav>
 
           {/* Mobile: Cart Icon */}
-          <Link to="/carrito" className="sm:hidden relative text-[#2391C3] p-2">
+          <Link
+            to="/carrito"
+            data-ph-autocapture
+            data-ph-capture-attribute-zone="nav_cart_mobile_icon"
+            className="sm:hidden relative text-[#2391C3] p-2"
+          >
             <ShoppingCartIcon className="h-6 w-6" />
             {itemCount > 0 && (
               <span className="absolute -top-1 -right-1 bg-red-600 dark:bg-red-500 text-white font-bold text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-sm">
@@ -169,6 +188,8 @@ export default function Header() {
             <Link
               to="/"
               onClick={() => setMobileMenuOpen(false)}
+              data-ph-autocapture
+              data-ph-capture-attribute-zone="nav_home_mobile"
               className="px-4 py-3 text-[#2391C3] hover:bg-gray-50 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-800 font-semibold transition-colors"
             >
               Inicio
@@ -176,6 +197,8 @@ export default function Header() {
             <Link
               to="/productos"
               onClick={() => setMobileMenuOpen(false)}
+              data-ph-autocapture
+              data-ph-capture-attribute-zone="nav_products_mobile"
               className="px-4 py-3 text-[#2391C3] hover:bg-gray-50 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-800 font-semibold transition-colors"
             >
               Productos
@@ -199,6 +222,8 @@ export default function Header() {
                 <Link
                   to="/carrito"
                   onClick={() => setMobileMenuOpen(false)}
+                  data-ph-autocapture
+                  data-ph-capture-attribute-zone="nav_cart_mobile"
                   className="px-4 py-3 text-[#2391C3] hover:bg-gray-50 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-800 font-semibold transition-colors flex items-center justify-between"
                 >
                   <span className="flex items-center gap-2">
@@ -215,6 +240,8 @@ export default function Header() {
                 <Link
                   to={ROUTES.WISHLIST}
                   onClick={() => setMobileMenuOpen(false)}
+                  data-ph-autocapture
+                  data-ph-capture-attribute-zone="nav_wishlist_mobile"
                   className="px-4 py-3 text-[#2391C3] hover:bg-gray-50 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-800 font-semibold transition-colors flex items-center gap-2"
                 >
                   <Heart className="h-5 w-5" />
@@ -240,6 +267,8 @@ export default function Header() {
                 <Link
                   to={ROUTES.MY_ORDERS}
                   onClick={() => setMobileMenuOpen(false)}
+                  data-ph-autocapture
+                  data-ph-capture-attribute-zone="nav_my_orders_mobile"
                   className="px-4 py-3 text-[#2391C3] hover:bg-gray-50 dark:hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-800 font-semibold transition-colors flex items-center gap-2"
                 >
                   <Package className="h-5 w-5" />
@@ -276,6 +305,8 @@ export default function Header() {
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
+                data-ph-autocapture
+                data-ph-capture-attribute-zone="nav_login_mobile"
                 className="mx-4 my-2 bg-[#2391C3] hover:bg-[#1A6B8E] text-white px-4 py-3 rounded-lg font-semibold transition-colors text-center"
               >
                 Iniciar Sesión

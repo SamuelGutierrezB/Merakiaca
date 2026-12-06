@@ -616,6 +616,40 @@ const runPostHogHogQLQuery = async (hogql, apiKey) => {
  * con pago aprobado directamente desde Firestore (fuente de verdad real,
  * no hace falta correlacionarlo con PostHog).
  */
+/**
+ * Verifica token + rol de admin (campo Firestore o email en ADMIN_EMAILS,
+ * igual que isAdmin()/isAdminEmail() en firestore.rules). Responde el error y
+ * devuelve null si no pasa; devuelve el uid si pasa.
+ */
+const requireAdmin = async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) {
+    res.status(401).json({ error: "Unauthorized" });
+    return null;
+  }
+
+  let uid;
+  let email;
+  try {
+    const decodedToken = await verifyIdToken(authHeader);
+    uid = decodedToken.uid;
+    email = decodedToken.email;
+  } catch (err) {
+    res.status(401).json({ error: "Invalid token" });
+    return null;
+  }
+
+  const userSnap = await db.collection(USERS_COLLECTION).doc(uid).get();
+  const isAdminField = userSnap.exists && userSnap.data().isAdmin === true;
+  const isAdminEmail = ADMIN_EMAILS.includes(email);
+  if (!isAdminField && !isAdminEmail) {
+    res.status(403).json({ error: "Admin access required" });
+    return null;
+  }
+
+  return uid;
+};
+
 exports.getCartConversionReport = onRequest(
   { region: "us-central1", secrets: [posthogPersonalApiKey] },
   (req, res) => {
@@ -629,27 +663,8 @@ exports.getCartConversionReport = onRequest(
           return res.status(405).json({ error: "Method not allowed" });
         }
 
-        const authHeader = req.headers.authorization;
-        if (!authHeader) {
-          return res.status(401).json({ error: "Unauthorized" });
-        }
-
-        let uid;
-        let email;
-        try {
-          const decodedToken = await verifyIdToken(authHeader);
-          uid = decodedToken.uid;
-          email = decodedToken.email;
-        } catch (err) {
-          return res.status(401).json({ error: "Invalid token" });
-        }
-
-        const userSnap = await db.collection(USERS_COLLECTION).doc(uid).get();
-        const isAdminField = userSnap.exists && userSnap.data().isAdmin === true;
-        const isAdminEmail = ADMIN_EMAILS.includes(email);
-        if (!isAdminField && !isAdminEmail) {
-          return res.status(403).json({ error: "Admin access required" });
-        }
+        const uid = await requireAdmin(req, res);
+        if (!uid) return;
 
         const { from, to } = req.body;
         if (!isValidDateString(from) || !isValidDateString(to)) {
@@ -695,6 +710,65 @@ exports.getCartConversionReport = onRequest(
         });
       } catch (error) {
         console.error("Error in getCartConversionReport:", error);
+        return res.status(500).json({ error: "Internal error" });
+      }
+    });
+  },
+);
+
+/**
+ * Reporte detallado de clics por zona (MRK-023 ampliado): cuenta clics
+ * capturados en elementos marcados a propósito con `data-ph-autocapture` +
+ * `data-ph-capture-attribute-zone` (ver src/services/posthog.ts — ya no se
+ * captura todo el sitio, solo lo etiquetado). Para zonas que traen además un
+ * `product-name`, se desglosa por producto.
+ */
+exports.getClickZonesReport = onRequest(
+  { region: "us-central1", secrets: [posthogPersonalApiKey] },
+  (req, res) => {
+    corsMiddleware(req, res, async () => {
+      try {
+        if (req.method === "OPTIONS") {
+          return res.status(204).send("");
+        }
+
+        if (req.method !== "POST") {
+          return res.status(405).json({ error: "Method not allowed" });
+        }
+
+        const uid = await requireAdmin(req, res);
+        if (!uid) return;
+
+        const { from, to } = req.body;
+        if (!isValidDateString(from) || !isValidDateString(to)) {
+          return res
+            .status(400)
+            .json({ error: "from/to must be YYYY-MM-DD dates" });
+        }
+
+        const result = await runPostHogHogQLQuery(
+          `SELECT properties.zone AS zone,
+                  properties.\`product-name\` AS productName,
+                  count() AS total
+           FROM events
+           WHERE event = '$autocapture'
+             AND properties.zone IS NOT NULL
+             AND timestamp >= toDateTime('${from}')
+             AND timestamp < toDateTime('${to}') + INTERVAL 1 DAY
+           GROUP BY zone, productName
+           ORDER BY total DESC`,
+          posthogPersonalApiKey.value(),
+        );
+
+        const rows = (result.results || []).map(([zone, productName, total]) => ({
+          zone,
+          productName: productName || null,
+          total: Number(total),
+        }));
+
+        return res.status(200).json({ from, to, rows });
+      } catch (error) {
+        console.error("Error in getClickZonesReport:", error);
         return res.status(500).json({ error: "Internal error" });
       }
     });

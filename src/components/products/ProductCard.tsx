@@ -30,6 +30,9 @@ export default function ProductCard({ product }: ProductCardProps) {
   return (
     <Link
       to={productDetailPath}
+      data-ph-autocapture
+      data-ph-capture-attribute-zone="product_card"
+      data-ph-capture-attribute-product-name={product.name}
       className="group bg-white dark:bg-gray-800 rounded-lg shadow-md dark:shadow-gray-900 overflow-hidden hover:shadow-xl transition-shadow relative"
     >
       {/* Imagen */}
@@ -51,6 +54,9 @@ export default function ProductCard({ product }: ProductCardProps) {
         {user && (
           <button
             onClick={handleToggleFavorite}
+            data-ph-autocapture
+            data-ph-capture-attribute-zone="favorite_button"
+            data-ph-capture-attribute-product-name={product.name}
             className="absolute top-3 right-3 w-10 h-10 rounded-full bg-white dark:bg-gray-800 shadow-md flex items-center justify-center hover:scale-110 transition-transform z-10"
             aria-label={
               isFavorite ? "Quitar de favoritos" : "Agregar a favoritos"

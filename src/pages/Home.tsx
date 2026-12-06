@@ -89,7 +89,12 @@ export default function Home() {
       {/* Banner Promoción Navideña */}
       {isPromoActive() && (
         <section className="max-w-2xl mx-auto px-4 pt-6 sm:pt-10">
-          <Link to={ROUTES.PROMO_CHRISTMAS} className="block group">
+          <Link
+            to={ROUTES.PROMO_CHRISTMAS}
+            data-ph-autocapture
+            data-ph-capture-attribute-zone="home_promo_banner"
+            className="block group"
+          >
             <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl border-4 border-[#F5E63C] overflow-hidden transition-transform group-hover:scale-[1.02]">
               <img
                 src={promoBanner}
@@ -131,6 +136,8 @@ export default function Home() {
               ></a>
               <Link
                 to="/productos"
+                data-ph-autocapture
+                data-ph-capture-attribute-zone="home_hero_cta"
                 className="bg-[#2391C3] hover:bg-[#1A6B8E] text-white px-6 sm:px-8 py-3 sm:py-4 rounded-xl font-bold text-base sm:text-lg transition-colors shadow-lg text-center"
               >
                 Ver Productos

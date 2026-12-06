@@ -29,6 +29,7 @@ import {
 } from "recharts";
 import AdminJoyride from "@/components/admin/AdminJoyride";
 import CartConversionReport from "@/components/admin/CartConversionReport";
+import ClickZonesReport from "@/components/admin/ClickZonesReport";
 import {
   getDashboardStats,
   getRevenueByMonth,
@@ -376,6 +377,7 @@ export default function AdminDashboard() {
         </div>
 
         <CartConversionReport />
+        <ClickZonesReport />
       </div>
     </Layout>
   );
