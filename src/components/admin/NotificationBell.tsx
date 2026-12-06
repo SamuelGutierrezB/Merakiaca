@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell } from "lucide-react";
+import { Bell, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
+import { formatDistanceToNow } from "date-fns";
+import { es } from "date-fns/locale";
 import {
   collection,
   query,
@@ -10,6 +12,7 @@ import {
   onSnapshot,
   doc,
   updateDoc,
+  deleteDoc,
 } from "firebase/firestore";
 import { db } from "@/services/firebase";
 import {
@@ -25,6 +28,7 @@ const NOTIFICATION_LINKS: Record<AdminNotificationType, string> = {
   payment_rejected: ROUTES.ADMIN.ORDERS,
   new_order: ROUTES.ADMIN.ORDERS,
   low_stock: ROUTES.ADMIN.PRODUCTS,
+  out_of_stock: ROUTES.ADMIN.PRODUCTS,
 };
 
 export default function NotificationBell() {
@@ -91,6 +95,17 @@ export default function NotificationBell() {
     setOpen(false);
   };
 
+  const handleDelete = async (
+    e: React.MouseEvent,
+    notificationId: string,
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    await deleteDoc(
+      doc(db, FIREBASE_COLLECTIONS.ADMIN_NOTIFICATIONS, notificationId),
+    );
+  };
+
   return (
     <div className="relative">
       <button
@@ -128,16 +143,34 @@ export default function NotificationBell() {
                   key={notification.id}
                   to={NOTIFICATION_LINKS[notification.type]}
                   onClick={() => handleNotificationClick(notification)}
-                  className={`block px-4 py-3 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 ${
+                  className={`group flex items-start justify-between gap-2 px-4 py-3 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 ${
                     notification.read ? "opacity-60" : ""
                   }`}
                 >
-                  <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                    {notification.title}
-                  </p>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">
-                    {notification.body}
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                      {notification.title}
+                    </p>
+                    <p className="text-sm text-gray-600 dark:text-gray-300">
+                      {notification.body}
+                    </p>
+                    {notification.createdAt && (
+                      <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                        {formatDistanceToNow(notification.createdAt.toDate(), {
+                          addSuffix: true,
+                          locale: es,
+                        })}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    onClick={(e) => handleDelete(e, notification.id)}
+                    className="flex-shrink-0 p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors"
+                    aria-label="Eliminar notificación"
+                    title="Eliminar notificación"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </Link>
               ))
             )}

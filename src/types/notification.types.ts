@@ -4,7 +4,8 @@ export type AdminNotificationType =
   | "sale"
   | "payment_rejected"
   | "new_order"
-  | "low_stock";
+  | "low_stock"
+  | "out_of_stock";
 
 export interface AdminNotification {
   id: string;
