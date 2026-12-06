@@ -45,61 +45,74 @@ export default function FabricSelector({
             fabric.imageUrl && fabric.imageUrl.startsWith("http");
 
           return (
-            <button
-              key={fabric.id}
-              type="button"
-              onClick={() => !isOutOfStock && onSelect(fabric)}
-              disabled={isOutOfStock}
-              className={`
-                relative w-12 h-12 sm:w-14 sm:h-14 rounded-full border-3 transition-all
-                ${
-                  isSelected
-                    ? "border-[#2391C3] ring-4 ring-[#2391C3] ring-opacity-30"
-                    : "border-gray-300 dark:border-gray-600 hover:border-[#2391C3]"
-                }
-                ${isOutOfStock ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
-              `}
-              title={`${fabric.name}${isOutOfStock ? " (Agotado)" : ""}`}
-            >
-              {/* Color/Patrón */}
-              <div
-                className="w-full h-full rounded-full overflow-hidden flex items-center justify-center text-xs font-bold text-white"
-                style={{
-                  backgroundColor: isBase
-                    ? fabric.imageUrl
-                    : hasImage
-                      ? "transparent"
-                      : "#CBD5E1",
-                  backgroundImage: hasImage
-                    ? `url(${fabric.imageUrl})`
-                    : "none",
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                }}
+            <div key={fabric.id} className="flex flex-col items-center gap-1 w-12 sm:w-14">
+              <button
+                type="button"
+                onClick={() => !isOutOfStock && onSelect(fabric)}
+                disabled={isOutOfStock}
+                className={`
+                  relative w-12 h-12 sm:w-14 sm:h-14 rounded-full border-3 transition-all
+                  ${
+                    isSelected
+                      ? "border-[#2391C3] ring-4 ring-[#2391C3] ring-opacity-30"
+                      : "border-gray-300 dark:border-gray-600 hover:border-[#2391C3]"
+                  }
+                  ${isOutOfStock ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
+                `}
+                title={`${fabric.name}${isOutOfStock ? " (Agotado)" : ""}`}
               >
-                {!isBase && !hasImage && (
-                  <span className="text-gray-700 dark:text-gray-200">
-                    {fabric.name.charAt(0).toUpperCase()}
-                  </span>
+                {/* Color/Patrón */}
+                <div
+                  className="w-full h-full rounded-full overflow-hidden flex items-center justify-center text-xs font-bold text-white"
+                  style={{
+                    backgroundColor: isBase
+                      ? fabric.imageUrl
+                      : hasImage
+                        ? "transparent"
+                        : "#CBD5E1",
+                    backgroundImage: hasImage
+                      ? `url(${fabric.imageUrl})`
+                      : "none",
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                  }}
+                >
+                  {!isBase && !hasImage && (
+                    <span className="text-gray-700 dark:text-gray-200">
+                      {fabric.name.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+
+                {/* Check si está seleccionado */}
+                {isSelected && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-[#2391C3] bg-opacity-40 rounded-full">
+                    <CheckIcon className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+                  </div>
                 )}
-              </div>
 
-              {/* Check si está seleccionado */}
-              {isSelected && (
-                <div className="absolute inset-0 flex items-center justify-center bg-[#2391C3] bg-opacity-40 rounded-full">
-                  <CheckIcon className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
-                </div>
-              )}
-
-              {/* X si está agotado */}
-              {isOutOfStock && (
-                <div className="absolute inset-0 flex items-center justify-center bg-gray-800 dark:bg-gray-700 bg-opacity-50 rounded-full">
-                  <span className="text-white text-xl sm:text-2xl font-bold">
-                    ✕
-                  </span>
-                </div>
-              )}
-            </button>
+                {/* X si está agotado */}
+                {isOutOfStock && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-gray-800 dark:bg-gray-700 bg-opacity-50 rounded-full">
+                    <span className="text-white text-xl sm:text-2xl font-bold">
+                      ✕
+                    </span>
+                  </div>
+                )}
+              </button>
+              {/* Etiqueta visible de agotado — solo en móvil (pedido explícito del
+                  cliente de no tocar desktop); no depende de hover/tooltip, que no
+                  existe en táctil */}
+              <span
+                className={`sm:hidden text-[9px] font-semibold leading-none ${
+                  isOutOfStock
+                    ? "text-red-600 dark:text-red-400"
+                    : "text-transparent select-none"
+                }`}
+              >
+                Agotado
+              </span>
+            </div>
           );
         })}
       </div>

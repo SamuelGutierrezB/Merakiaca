@@ -5,7 +5,7 @@ import {
   MinusIcon,
   PlusIcon,
 } from "@heroicons/react/24/outline";
-import { Heart } from "lucide-react";
+import { Heart, ShieldCheck, Leaf } from "lucide-react";
 import toast from "react-hot-toast";
 import Layout from "@/components/layout/Layout";
 import { Skeleton } from "@/components/common/Skeleton";
@@ -205,7 +205,7 @@ export default function ProductDetail() {
           {/* Galería de imágenes del producto */}
           <div className="space-y-4">
             {/* Imagen principal */}
-            <div className="bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden aspect-square">
+            <div className="bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden aspect-[4/3] sm:aspect-square">
               {allImages.length > 0 ? (
                 <img
                   src={allImages[selectedImageIndex]}
@@ -335,10 +335,10 @@ export default function ProductDetail() {
             {/* Selector de tela con vista previa */}
             {product.fabrics.length > 0 && (
               <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex flex-row gap-4">
                   {/* Vista previa de tela - más pequeña */}
-                  <div className="w-full sm:w-48 flex-shrink-0">
-                    <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                  <div className="w-24 sm:w-48 flex-shrink-0">
+                    <h3 className="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
                       Vista previa
                     </h3>
                     <div className="bg-white dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden aspect-square relative">
@@ -464,7 +464,25 @@ export default function ProductDetail() {
                 : "Agregar al Carrito"}
             </button>
 
-            <div className="pt-4 border-t border-gray-200 dark:border-gray-700 space-y-2 text-sm text-gray-600 dark:text-gray-300">
+            {/* Destacado de confianza — versión móvil (pedido explícito: puntos 1-4
+                solo aplican a celular, desktop se queda igual) */}
+            <div className="sm:hidden pt-4 border-t border-gray-200 dark:border-gray-700 grid grid-cols-1 gap-3">
+              <div className="flex items-center gap-2 rounded-lg bg-[#2391C3]/5 dark:bg-[#2391C3]/10 px-3 py-2.5">
+                <ShieldCheck className="h-5 w-5 text-[#2391C3] flex-shrink-0" />
+                <span className="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                  Garantía de satisfacción
+                </span>
+              </div>
+              <div className="flex items-center gap-2 rounded-lg bg-green-600/5 dark:bg-green-400/10 px-3 py-2.5">
+                <Leaf className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0" />
+                <span className="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                  Semillas y hierbas 100% naturales
+                </span>
+              </div>
+            </div>
+
+            {/* Versión desktop — igual a como estaba antes de este ticket */}
+            <div className="hidden sm:block pt-4 border-t border-gray-200 dark:border-gray-700 space-y-2 text-sm text-gray-600 dark:text-gray-300">
               <p>✓ Garantía de satisfacción</p>
               <p>✓ Semillas y hierbas 100% naturales</p>
             </div>
