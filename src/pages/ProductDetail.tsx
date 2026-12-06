@@ -337,7 +337,7 @@ export default function ProductDetail() {
               <div className="space-y-4">
                 <div className="flex flex-row gap-4">
                   {/* Vista previa de tela - más pequeña */}
-                  <div className="w-24 sm:w-48 flex-shrink-0">
+                  <div className="w-32 sm:w-48 flex-shrink-0">
                     <h3 className="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
                       Vista previa
                     </h3>
