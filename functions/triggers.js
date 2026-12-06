@@ -3,8 +3,7 @@ const {
   onDocumentUpdated,
 } = require("firebase-functions/v2/firestore");
 const { notifyAdmins } = require("./notifications");
-
-const LOW_STOCK_THRESHOLD = 3;
+const { determineStockNotification } = require("./stockNotifications");
 
 const onOrderCreated = onDocumentCreated(
   { region: "us-central1", document: "orders/{orderId}" },
@@ -37,12 +36,23 @@ const onProductStockChanged = onDocumentUpdated(
 
     for (const fabric of afterFabrics) {
       const prevFabric = beforeFabrics.find((f) => f.id === fabric.id);
-      const crossedThreshold =
-        prevFabric &&
-        prevFabric.stock > LOW_STOCK_THRESHOLD &&
-        fabric.stock <= LOW_STOCK_THRESHOLD;
+      if (!prevFabric) {
+        continue;
+      }
 
-      if (crossedThreshold) {
+      const notification = determineStockNotification(prevFabric, fabric);
+      if (!notification) {
+        continue;
+      }
+
+      if (notification.type === "out_of_stock") {
+        await notifyAdmins({
+          type: "out_of_stock",
+          title: "Producto agotado",
+          body: `${after.name || "Producto"} — ${fabric.name} se agotó`,
+          data: { productId: event.params.productId },
+        });
+      } else {
         await notifyAdmins({
           type: "low_stock",
           title: "Stock bajo",

@@ -171,8 +171,12 @@ service cloud.firestore {
       // Solo admins pueden marcar como leído (update)
       allow update: if isAdmin() || isAdminEmail();
 
-      // Solo Cloud Functions (Admin SDK) puede crear/eliminar — bypassa reglas
-      allow create, delete: if false;
+      // Solo Cloud Functions (Admin SDK) puede crear — bypassa reglas
+      allow create: if false;
+
+      // Los admins pueden borrar notificaciones ya vistas (no es dato sensible
+      // tipo transacción financiera, ver MRK-004)
+      allow delete: if isAdmin() || isAdminEmail();
     }
 
     // ============================================
