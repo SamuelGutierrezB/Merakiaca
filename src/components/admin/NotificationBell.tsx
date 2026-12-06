@@ -101,9 +101,14 @@ export default function NotificationBell() {
   ) => {
     e.preventDefault();
     e.stopPropagation();
-    await deleteDoc(
-      doc(db, FIREBASE_COLLECTIONS.ADMIN_NOTIFICATIONS, notificationId),
-    );
+    try {
+      await deleteDoc(
+        doc(db, FIREBASE_COLLECTIONS.ADMIN_NOTIFICATIONS, notificationId),
+      );
+    } catch (error) {
+      console.error("Error deleting notification:", error);
+      toast.error("No se pudo eliminar la notificación");
+    }
   };
 
   return (
