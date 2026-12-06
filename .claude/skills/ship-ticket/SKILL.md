@@ -1,0 +1,59 @@
+---
+name: ship-ticket
+description: Use when the user asks to work on, implement, or ship an MRK-* ticket for Merakiaca, or says things like "empecemos con el ticket", "shipea esto", "saca el PDF de este cambio" — the end-to-end process from a documented MerakiVault ticket to a deployed, QA'd, client-reported change.
+---
+
+# Ship a Merakiaca ticket
+
+## Overview
+
+Merakiaca tickets live in `C:\projects\MERAKI\MerakiVault\wiki\tickets\MRK-*.md`, prioritized in `board.md`. This skill takes one ticket from "documented" to "deployed, verified, and the client knows what changed" — in that order, never skipping a step under time pressure.
+
+## When NOT to use
+
+Pure investigation/documentation (no code change) — just read/write the vault directly. One-line typo fixes don't need the full PDF step, but still need tests + QA before calling it done.
+
+## Steps
+
+1. **Read the ticket.** Open the `MRK-*.md` file in the vault — subtasks, "qué ya existe vs qué falta", explicit out-of-scope notes. Don't start from memory of the conversation; the ticket is the source of truth.
+2. **Investigate the real code** before writing anything — confirm the ticket's claims still match current source (files move, prior sessions sometimes already fixed part of it).
+3. **Implement.** Follow existing patterns in the touched files (components, services, Cloud Functions). Small, focused diffs — don't refactor unrelated code.
+4. **Typecheck + lint** on every touched file (`npx tsc -b`, `npx eslint <files>`). Fix anything your change introduced before moving on.
+5. **Unit tests — write them, don't skip them.** Any pure logic (pricing, templates, filters, utils) gets a `*.test.ts`/`*.test.js` next to the file, `node:test` convention (see existing `*.test.ts` files for the pattern — relative imports only, path aliases don't resolve under the test runner). Run the full suite (`npm run test` at repo root, and `npm test` inside `functions/` if Cloud Functions changed) — all green, not just the new ones.
+6. **QA — local first, then production, both viewports.** Use the `browser-automation` skill:
+   - Start the local dev server, exercise the changed flow with a real desktop viewport AND a mobile viewport (390×844), screenshot and actually look at the screenshots.
+   - Stop the dev server when done.
+   - This is "planned" QA, not an afterthought: before implementing, know what you'll check (the ticket's subtasks are the checklist); after implementing, check every one of them, not just the happy path.
+7. **Commit locally.** Only in repos authorized for direct commit (see the user's global rules). Never push — that's the user's call, always.
+8. **Ask before deploying.** Never run `npm run deploy` (or `firebase deploy` of any kind — hosting, functions, indexes) without an explicit, specific "sí" for *this* deploy. A prior "despliega ya" does not cover the next change.
+9. **Deploy**, then **repeat the QA from step 6 against the real production URL** — local passing is not enough, this is a live store with real clientas.
+10. **Document in the vault**: update the ticket (status, `verified_in_prod`, what was done, how it was verified), `board.md`, and append an entry to `wiki/log.md`. Commit the vault (the vault's own rules allow push after commit, but the user's global no-push-ever rule overrides that — commit only, tell the user to push).
+11. **Generate the client-facing PDF** (see below) and tell the user the exact path.
+12. **Report back**: one or two sentences — what shipped, what's still open, and the next item in `board.md` by priority.
+
+## The client-facing PDF (step 11)
+
+Always the last step, never skipped for a shipped ticket. Build it the same way as prior session summaries in this project:
+
+1. Write an HTML file (Spanish, simple inline CSS, one section per ticket shipped in this round) to the scratchpad directory. Structure per ticket:
+   - What the client asked for (1-2 lines, plain language, not jargon).
+   - What changed (bullets, plain language — "se agregó...", "ahora se ve...", not file names or code).
+   - Current status (done/deployed/verified, or what's still pending and why).
+2. Print it to PDF with Playwright via the `browser-automation` skill's `--script` mode (`page.goto` the local HTML file, `page.pdf({ path, format: "A4", printBackground: true })`).
+3. Save directly to `C:\Users\<user>\Downloads\Merakiaca - <short description> - <date>.pdf` — never leave the final PDF in the scratchpad, only the HTML source can live there.
+
+## Quick reference — gates that always require a fresh explicit yes
+
+| Action | Rule |
+|---|---|
+| `git push` (any repo, including the vault) | Never — the user always pushes themself |
+| `firebase deploy` / `npm run deploy` | Needs an explicit confirmation naming *this* deploy, every time |
+| Completing a real checkout / payment flow in production | Needs explicit authorization — even "just to verify a price," use unit tests to prove the number instead when possible |
+| Secrets (API keys, tokens) | Never read them yourself (clipboard, env dump); have the user paste them straight into the CLI prompt or a `--data-file` the user writes |
+
+## Common mistakes
+
+- Deploying before tests are green — a green `tsc`/`eslint` is not the same as a passing test suite.
+- QA'ing only desktop, or only local — both viewports, both environments.
+- Skipping the PDF because "the chat summary already explains it" — the PDF is for the client, who doesn't read this chat.
+- Treating a prior deploy confirmation as blanket approval for the next change.
