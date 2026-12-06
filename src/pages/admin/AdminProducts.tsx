@@ -6,6 +6,7 @@ import {
   TrashIcon,
   ArrowLeftIcon,
 } from "@heroicons/react/24/outline";
+import { AlertTriangle } from "lucide-react";
 import toast from "react-hot-toast";
 import type { Product } from "@/types";
 import {
@@ -14,6 +15,7 @@ import {
   setAllProductsStockToZero,
 } from "@/services/products.service";
 import { formatPrice } from "@/utils/formatters";
+import { hasLowStockFabric } from "@/utils/stockAlerts";
 import AdminJoyride from "@/components/admin/AdminJoyride";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { useAuthStore } from "@/store/authStore";
@@ -299,26 +301,33 @@ export default function AdminProducts() {
                           {formatPrice(product.basePrice)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <span
-                            className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                              (product.fabrics?.reduce(
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                (product.fabrics?.reduce(
+                                  (sum, f) => sum + (f.stock || 0),
+                                  0,
+                                ) || 0) > 10
+                                  ? "bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200"
+                                  : (product.fabrics?.reduce(
+                                        (sum, f) => sum + (f.stock || 0),
+                                        0,
+                                      ) || 0) > 0
+                                    ? "bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200"
+                                    : "bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200"
+                              }`}
+                            >
+                              {product.fabrics?.reduce(
                                 (sum, f) => sum + (f.stock || 0),
                                 0,
-                              ) || 0) > 10
-                                ? "bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200"
-                                : (product.fabrics?.reduce(
-                                      (sum, f) => sum + (f.stock || 0),
-                                      0,
-                                    ) || 0) > 0
-                                  ? "bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200"
-                                  : "bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200"
-                            }`}
-                          >
-                            {product.fabrics?.reduce(
-                              (sum, f) => sum + (f.stock || 0),
-                              0,
-                            ) || 0}
-                          </span>
+                              ) || 0}
+                            </span>
+                            {hasLowStockFabric(product.fabrics) && (
+                              <span title="Al menos una tela con stock bajo (≤3 unidades)">
+                                <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0" />
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span
@@ -404,26 +413,33 @@ export default function AdminProducts() {
                         <span className="text-sm text-gray-600 dark:text-gray-300">
                           Stock:
                         </span>
-                        <span
-                          className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                            (product.fabrics?.reduce(
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                              (product.fabrics?.reduce(
+                                (sum, f) => sum + (f.stock || 0),
+                                0,
+                              ) || 0) > 10
+                                ? "bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200"
+                                : (product.fabrics?.reduce(
+                                      (sum, f) => sum + (f.stock || 0),
+                                      0,
+                                    ) || 0) > 0
+                                  ? "bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200"
+                                  : "bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200"
+                            }`}
+                          >
+                            {product.fabrics?.reduce(
                               (sum, f) => sum + (f.stock || 0),
                               0,
-                            ) || 0) > 10
-                              ? "bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200"
-                              : (product.fabrics?.reduce(
-                                    (sum, f) => sum + (f.stock || 0),
-                                    0,
-                                  ) || 0) > 0
-                                ? "bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200"
-                                : "bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200"
-                          }`}
-                        >
-                          {product.fabrics?.reduce(
-                            (sum, f) => sum + (f.stock || 0),
-                            0,
-                          ) || 0}
-                        </span>
+                            ) || 0}
+                          </span>
+                          {hasLowStockFabric(product.fabrics) && (
+                            <span title="Al menos una tela con stock bajo (≤3 unidades)">
+                              <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0" />
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-sm text-gray-600 dark:text-gray-300">
