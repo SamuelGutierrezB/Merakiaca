@@ -20,18 +20,16 @@ Pure investigation/documentation (no code change) — just read/write the vault 
 3. **Implement.** Follow existing patterns in the touched files (components, services, Cloud Functions). Small, focused diffs — don't refactor unrelated code.
 4. **Typecheck + lint** on every touched file (`npx tsc -b`, `npx eslint <files>`). Fix anything your change introduced before moving on.
 5. **Unit tests — write them, don't skip them.** Any pure logic (pricing, templates, filters, utils) gets a `*.test.ts`/`*.test.js` next to the file, `node:test` convention (see existing `*.test.ts` files for the pattern — relative imports only, path aliases don't resolve under the test runner). Run the full suite (`npm run test` at repo root, and `npm test` inside `functions/` if Cloud Functions changed) — all green, not just the new ones.
-6. **QA — local first, then production, both viewports.** Use the `browser-automation` skill:
-   - Start the local dev server, exercise the changed flow with a real desktop viewport AND a mobile viewport (390×844), screenshot and actually look at the screenshots.
-   - Stop the dev server when done.
-   - This is "planned" QA, not an afterthought: before implementing, know what you'll check (the ticket's subtasks are the checklist); after implementing, check every one of them, not just the happy path.
+6. **QA — local first, both viewports.** Use the `browser-automation` skill: exercise the changed flow with a real desktop viewport AND a mobile viewport (390×844), screenshot and actually look at the screenshots. This is "planned" QA, not an afterthought — before implementing, know what you'll check (the ticket's subtasks are the checklist); after implementing, check every one of them, not just the happy path.
 7. **Commit locally.** Only in repos authorized for direct commit (see the user's global rules). Never push — that's the user's call, always.
-8. **Ask before deploying.** Never run `npm run deploy` (or `firebase deploy` of any kind — hosting, functions, indexes) without an explicit, specific "sí" for *this* deploy. A prior "despliega ya" does not cover the next change.
-9. **Deploy**, then **repeat the QA from step 6 against the real production URL** — local passing is not enough, this is a live store with real clientas.
-10. **Document in the vault**: update the ticket (status, `verified_in_prod`, what was done, how it was verified), `board.md`, and append an entry to `wiki/log.md`. Commit the vault (the vault's own rules allow push after commit, but the user's global no-push-ever rule overrides that — commit only, tell the user to push).
-11. **Generate the client-facing PDF** (see below) and tell the user the exact path.
-12. **Report back**: one or two sentences — what shipped, what's still open, and the next item in `board.md` by priority.
+8. **Hand the running app to the user for their own check — always, before deploying.** Start the local dev server (`npm run dev`) and tell the user it's up at `http://localhost:5173` so they can look at the actual change themselves before it goes live. Leave it running. This is a standing part of the process, not something to ask permission for each time — do it automatically after every ticket's own QA passes.
+9. **Wait for the user's explicit approval of what they saw**, then deploy immediately — no second "¿despliego?" question. Their approval of the localhost check *is* the deploy authorization for this ticket. (A prior approval never carries over to the *next* ticket — repeat steps 8-9 every time.)
+10. **Stop the dev server**, deploy, then **repeat the QA from step 6 against the real production URL** — local passing is not enough, this is a live store with real clientas.
+11. **Document in the vault**: update the ticket (status, `verified_in_prod`, what was done, how it was verified), `board.md`, and append an entry to `wiki/log.md`. Commit the vault (the vault's own rules allow push after commit, but the user's global no-push-ever rule overrides that — commit only, tell the user to push).
+12. **Generate the client-facing PDF** (see below) and tell the user the exact path.
+13. **Report back**: one or two sentences — what shipped, what's still open, and the next item in `board.md` by priority.
 
-## The client-facing PDF (step 11)
+## The client-facing PDF (step 12)
 
 Always the last step, never skipped for a shipped ticket. Build it the same way as prior session summaries in this project:
 
@@ -47,7 +45,7 @@ Always the last step, never skipped for a shipped ticket. Build it the same way 
 | Action | Rule |
 |---|---|
 | `git push` (any repo, including the vault) | Never — the user always pushes themself |
-| `firebase deploy` / `npm run deploy` | Needs an explicit confirmation naming *this* deploy, every time |
+| `firebase deploy` / `npm run deploy` | Needs the user's explicit approval of the localhost check for *this* ticket (step 8-9) — a past approval never carries over to the next ticket |
 | Completing a real checkout / payment flow in production | Needs explicit authorization — even "just to verify a price," use unit tests to prove the number instead when possible |
 | Secrets (API keys, tokens) | Never read them yourself (clipboard, env dump); have the user paste them straight into the CLI prompt or a `--data-file` the user writes |
 
