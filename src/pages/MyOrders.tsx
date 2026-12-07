@@ -1,15 +1,20 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Link } from "react-router-dom";
-import { Package, AlertTriangle, CreditCard } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Package, AlertTriangle, CreditCard, RotateCcw } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import OrderHistory from "@/components/common/OrderHistory";
 import { OrderCardSkeleton } from "@/components/common/Skeleton";
 import { useAuthStore } from "@/store/authStore";
+import { useCartStore } from "@/store/cartStore";
 import { getUserOrders } from "@/services/orders.service";
+import { getProductById } from "@/services/products.service";
 import { createMercadoPagoPreference } from "@/services/mercadopago.service";
 import { formatPrice } from "@/utils/formatters";
 import { buildMockOrderSet } from "@/utils/mockOrders";
+import { buildReorderCartItems } from "@/utils/reorder";
+import { ROUTES } from "@/utils/constants";
 import type { Order } from "@/types/order.types";
+import type { Product } from "@/types/product.types";
 import toast from "react-hot-toast";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -49,9 +54,12 @@ const orderNeedsPayment = (order: Order): boolean =>
 
 export default function MyOrders() {
   const { user, isAnonymous } = useAuthStore();
+  const navigate = useNavigate();
+  const addItem = useCartStore((state) => state.addItem);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [retryingOrderId, setRetryingOrderId] = useState<string | null>(null);
+  const [reorderingOrderId, setReorderingOrderId] = useState<string | null>(null);
 
   // Pull-to-refresh state
   const [isPulling, setIsPulling] = useState(false);
@@ -129,6 +137,47 @@ export default function MyOrders() {
       console.error("Error al reintentar pago:", error);
       toast.error("No se pudo iniciar el reintento de pago");
       setRetryingOrderId(null);
+    }
+  };
+
+  const handleReorder = async (order: Order) => {
+    if (reorderingOrderId) return;
+
+    try {
+      setReorderingOrderId(order.id);
+
+      const uniqueProductIds = [...new Set(order.items.map((item) => item.productId))];
+      const products = new Map<string, Product | null>(
+        await Promise.all(
+          uniqueProductIds.map(
+            async (productId) => [productId, await getProductById(productId)] as const,
+          ),
+        ),
+      );
+
+      const { cartItems, skipped } = buildReorderCartItems(order.items, products);
+
+      cartItems.forEach((item) => addItem(item));
+
+      if (cartItems.length === 0) {
+        toast.error("Ninguno de los productos de esta orden está disponible ahora");
+        return;
+      }
+
+      if (skipped.length > 0) {
+        toast.success(
+          `${cartItems.length} producto(s) agregados al carrito. No disponible: ${skipped.join(", ")}`,
+        );
+      } else {
+        toast.success("Productos agregados al carrito");
+      }
+
+      navigate(ROUTES.CART);
+    } catch (error) {
+      console.error("Error al reordenar:", error);
+      toast.error("No se pudo reordenar esta compra");
+    } finally {
+      setReorderingOrderId(null);
     }
   };
 
@@ -340,6 +389,17 @@ export default function MyOrders() {
                     </div>
                   ))}
                 </div>
+
+                <button
+                  onClick={() => handleReorder(order)}
+                  disabled={reorderingOrderId === order.id}
+                  className="flex items-center justify-center gap-2 mb-4 px-4 py-2 rounded-lg border border-[#2391C3] text-[#2391C3] dark:border-[#5BB4DB] dark:text-[#5BB4DB] font-semibold text-sm hover:bg-[#2391C3]/10 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  {reorderingOrderId === order.id
+                    ? "Agregando al carrito..."
+                    : "Reordenar"}
+                </button>
 
                 {/* Historial de cambios */}
                 {order.statusHistory?.length ||
