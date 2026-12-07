@@ -136,7 +136,30 @@ export default function ProductDetail() {
       quantity,
     });
 
-    toast.success("Producto agregado al carrito");
+    toast(
+      (t) => (
+        <Link
+          to={ROUTES.CART}
+          onClick={() => toast.dismiss(t.id)}
+          className="flex items-center gap-3"
+        >
+          {product.mainImage && (
+            <img
+              src={product.mainImage}
+              alt={product.name}
+              className="w-10 h-10 rounded object-cover flex-shrink-0"
+            />
+          )}
+          <span className="text-sm">
+            <strong>{product.name}</strong> se agregó al carrito.{" "}
+            <span className="text-[#2391C3] font-semibold underline">
+              Ver carrito
+            </span>
+          </span>
+        </Link>
+      ),
+      { icon: "✅" },
+    );
   };
 
   const handleToggleFavorite = () => {
