@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Toaster } from "react-hot-toast";
 import { PrivateRoute } from "./PrivateRoute";
 import { AdminRoute } from "./AdminRoute";
 import { ROUTES } from "@/utils/constants";
@@ -28,6 +29,7 @@ export const AppRouter = () => {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <Toaster position="top-right" />
       <Routes>
         {/* Rutas públicas */}
         <Route path={ROUTES.HOME} element={<Home />} />
