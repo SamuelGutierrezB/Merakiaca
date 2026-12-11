@@ -14,6 +14,11 @@ initializeApp();
 const { onOrderCreated, onProductStockChanged } = require("./triggers");
 const { notifyAdmins } = require("./notifications");
 const { calculateValidatedOrderItems } = require("./pricing");
+const {
+  extractProductIdFromProductPathname,
+  buildProductBreakdown,
+  computeConversionRate,
+} = require("./storeStats");
 
 exports.onOrderCreated = onOrderCreated;
 exports.onProductStockChanged = onProductStockChanged;
@@ -673,15 +678,38 @@ exports.getCartConversionReport = onRequest(
             .json({ error: "from/to must be YYYY-MM-DD dates" });
         }
 
-        const eventCountsResult = await runPostHogHogQLQuery(
-          `SELECT event, count() FROM events
-           WHERE event IN ('$pageview', 'agregar_al_carrito', 'proceder_al_pago')
-             AND timestamp >= toDateTime('${from}')
-             AND timestamp < toDateTime('${to}') + INTERVAL 1 DAY
-             AND (event != '$pageview' OR properties.$pathname LIKE '/producto/%')
-           GROUP BY event`,
-          posthogPersonalApiKey.value(),
-        );
+        const apiKey = posthogPersonalApiKey.value();
+        const dateRangeFilter = `timestamp >= toDateTime('${from}')
+             AND timestamp < toDateTime('${to}') + INTERVAL 1 DAY`;
+
+        const [eventCountsResult, uniqueVisitorsResult, productEventsResult] =
+          await Promise.all([
+            runPostHogHogQLQuery(
+              `SELECT event, count() FROM events
+               WHERE event IN ('$pageview', 'agregar_al_carrito', 'proceder_al_pago')
+                 AND ${dateRangeFilter}
+                 AND (event != '$pageview' OR properties.$pathname LIKE '/producto/%')
+               GROUP BY event`,
+              apiKey,
+            ),
+            runPostHogHogQLQuery(
+              `SELECT count(DISTINCT distinct_id) FROM events
+               WHERE event = '$pageview' AND ${dateRangeFilter}`,
+              apiKey,
+            ),
+            runPostHogHogQLQuery(
+              `SELECT event, properties.$pathname AS pathname,
+                      properties.productId AS productId, count() AS total
+               FROM events
+               WHERE ${dateRangeFilter}
+                 AND (
+                   (event = '$pageview' AND properties.$pathname LIKE '/producto/%')
+                   OR event = 'agregar_al_carrito'
+                 )
+               GROUP BY event, pathname, productId`,
+              apiKey,
+            ),
+          ]);
 
         const counts = { productViews: 0, addToCart: 0, proceedToCheckout: 0 };
         for (const [event, count] of eventCountsResult.results || []) {
@@ -690,6 +718,21 @@ exports.getCartConversionReport = onRequest(
           if (event === "proceder_al_pago")
             counts.proceedToCheckout = Number(count);
         }
+
+        const uniqueVisitors = Number(
+          uniqueVisitorsResult.results?.[0]?.[0] || 0,
+        );
+
+        const eventRows = (productEventsResult.results || []).map(
+          ([event, pathname, rawProductId, total]) => ({
+            event,
+            productId:
+              event === "$pageview"
+                ? extractProductIdFromProductPathname(pathname)
+                : rawProductId || null,
+            total,
+          }),
+        );
 
         const fromDate = new Date(`${from}T00:00:00Z`);
         const toDate = new Date(`${to}T23:59:59.999Z`);
@@ -700,13 +743,49 @@ exports.getCartConversionReport = onRequest(
           .where("createdAt", "<=", Timestamp.fromDate(toDate))
           .get();
 
+        let totalRevenue = 0;
+        const paidOrderItems = [];
+        ordersSnap.forEach((doc) => {
+          const order = doc.data();
+          totalRevenue += toSafeNumber(order.total, 0);
+          for (const item of order.items || []) {
+            paidOrderItems.push(item);
+          }
+        });
+
+        const breakdownProductIds = [
+          ...new Set(eventRows.map((row) => row.productId).filter(Boolean)),
+        ];
+        const productDocs = breakdownProductIds.length
+          ? await db.getAll(
+              ...breakdownProductIds.map((id) =>
+                db.collection(PRODUCTS_COLLECTION).doc(id),
+              ),
+            )
+          : [];
+        const productNameById = new Map(
+          productDocs
+            .filter((doc) => doc.exists)
+            .map((doc) => [doc.id, doc.data().name]),
+        );
+
+        const completedOrders = ordersSnap.size;
+
         return res.status(200).json({
           from,
           to,
           productViews: counts.productViews,
           addToCart: counts.addToCart,
           proceedToCheckout: counts.proceedToCheckout,
-          completedOrders: ordersSnap.size,
+          completedOrders,
+          uniqueVisitors,
+          totalRevenue,
+          conversionRate: computeConversionRate(completedOrders, uniqueVisitors),
+          productBreakdown: buildProductBreakdown(
+            eventRows,
+            paidOrderItems,
+            productNameById,
+          ),
         });
       } catch (error) {
         console.error("Error in getCartConversionReport:", error);

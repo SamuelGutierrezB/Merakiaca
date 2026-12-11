@@ -25,7 +25,7 @@ export function zoneLabel(zone: string): string {
   return ZONE_LABELS[zone] || zone;
 }
 
-function escapeCsvField(value: string): string {
+export function escapeCsvField(value: string): string {
   if (value.includes(",") || value.includes('"') || value.includes("\n")) {
     return `"${value.replace(/"/g, '""')}"`;
   }

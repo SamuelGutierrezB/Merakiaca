@@ -1,5 +1,14 @@
 import { getAuth } from "firebase/auth";
 
+export interface ProductStatsRow {
+  productId: string;
+  productName: string;
+  views: number;
+  addToCart: number;
+  sales: number;
+  revenue: number;
+}
+
 export interface CartConversionReport {
   from: string;
   to: string;
@@ -7,6 +16,10 @@ export interface CartConversionReport {
   addToCart: number;
   proceedToCheckout: number;
   completedOrders: number;
+  uniqueVisitors: number;
+  totalRevenue: number;
+  conversionRate: number;
+  productBreakdown: ProductStatsRow[];
 }
 
 const GET_CART_CONVERSION_REPORT_URL =
@@ -44,11 +57,11 @@ export async function getCartConversionReport(
   });
 
   if (!response.ok) {
-    const error = await response
+    const error = (await response
       .json()
-      .catch(() => ({ error: "Unknown error" }));
+      .catch(() => ({ error: "Unknown error" }))) as { error?: string };
     throw new Error(error.error || `HTTP ${response.status}`);
   }
 
-  return response.json();
+  return response.json() as Promise<CartConversionReport>;
 }
