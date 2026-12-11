@@ -18,6 +18,7 @@ import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import posthog from "@/services/posthog";
+import { trackViewContent, trackAddToCart } from "@/services/metaPixel";
 import { formatPrice } from "@/utils/formatters";
 import {
   PROMO_PRODUCT_ID,
@@ -74,6 +75,8 @@ export default function ProductDetail() {
         const firstAvailable = data.fabrics.find((f) => f.stock > 0);
         setSelectedFabric(firstAvailable || data.fabrics[0]);
       }
+
+      trackViewContent({ productId: data.id, value: data.basePrice });
     } catch (error) {
       console.error("Error al cargar producto:", error);
       toast.error("Error al cargar el producto");
@@ -134,6 +137,11 @@ export default function ProductDetail() {
       productName: product.name,
       fabricId: selectedFabric.id,
       quantity,
+    });
+
+    trackAddToCart({
+      productId: product.id,
+      value: (product.basePrice + selectedFabric.priceModifier) * quantity,
     });
 
     toast(

@@ -19,6 +19,7 @@ const {
   buildProductBreakdown,
   computeConversionRate,
 } = require("./storeStats");
+const { buildPurchaseEventPayload } = require("./metaConversionsApi");
 
 exports.onOrderCreated = onOrderCreated;
 exports.onProductStockChanged = onProductStockChanged;
@@ -112,6 +113,40 @@ const reduceProductFabricStock = async (productId, fabricId, quantity) => {
     fabrics: updatedFabrics,
     updatedAt: FieldValue.serverTimestamp(),
   });
+};
+
+const META_GRAPH_API_VERSION = "v21.0";
+
+/**
+ * MRK-028: dispara el evento Purchase server-side a la Conversions API de
+ * Meta cuando se confirma un pago. No-op si falta META_PIXEL_ID o
+ * META_CAPI_ACCESS_TOKEN (pendientes de que la clienta entregue el acceso al
+ * Business Manager) — nunca bloquea ni afecta el flujo real de pago.
+ */
+const sendMetaPurchaseEvent = async (orderId, order) => {
+  const pixelId = process.env.META_PIXEL_ID;
+  const accessToken = process.env.META_CAPI_ACCESS_TOKEN;
+  if (!pixelId || !accessToken) return;
+
+  const payload = buildPurchaseEventPayload({
+    orderId,
+    total: toSafeNumber(order.total, 0),
+    phone: order.shippingAddress?.phone,
+  });
+
+  const response = await fetch(
+    `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${pixelId}/events?access_token=${encodeURIComponent(accessToken)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Meta Conversions API failed (${response.status}): ${text}`);
+  }
 };
 
 const applyOrderPaymentUpdate = async ({
@@ -213,6 +248,12 @@ const applyOrderPaymentUpdate = async ({
           body: `$${toSafeNumber(orderForNotification.total, 0)} — ${customerName}`,
           data: { orderId },
         });
+
+        try {
+          await sendMetaPurchaseEvent(orderId, orderForNotification);
+        } catch (error) {
+          console.error("Error sending Meta Purchase event:", error);
+        }
       } else if (paymentStatus === "rejected") {
         await notifyAdmins({
           type: "payment_rejected",
