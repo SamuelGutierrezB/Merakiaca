@@ -14,6 +14,7 @@ initializeApp();
 const { onOrderCreated, onProductStockChanged } = require("./triggers");
 const { notifyAdmins } = require("./notifications");
 const { buildOrderAmounts } = require("./pricing");
+const { extractPaymentIdFromNotification } = require("./mpNotification");
 const { runPaymentTransaction } = require("./orderPayment");
 const {
   extractProductIdFromProductPathname,
@@ -101,33 +102,6 @@ const mapMercadoPagoStatus = (status) => {
   return "pending";
 };
 
-const reduceProductFabricStock = async (productId, fabricId, quantity) => {
-  const productRef = db.collection(PRODUCTS_COLLECTION).doc(productId);
-  const productSnapshot = await productRef.get();
-
-  if (!productSnapshot.exists) {
-    throw new Error(`Producto no encontrado: ${productId}`);
-  }
-
-  const product = productSnapshot.data();
-  const fabrics = Array.isArray(product.fabrics) ? product.fabrics : [];
-  const updatedFabrics = fabrics.map((fabric) => {
-    if (fabric.id === fabricId) {
-      return {
-        ...fabric,
-        stock: Math.max(0, Number(fabric.stock || 0) - quantity),
-      };
-    }
-
-    return fabric;
-  });
-
-  await productRef.update({
-    fabrics: updatedFabrics,
-    updatedAt: FieldValue.serverTimestamp(),
-  });
-};
-
 /**
  * MRK-028: Purchase server-side hacia la Conversions API de Meta. Nunca afecta
  * el flujo real de pago.
@@ -156,8 +130,8 @@ const applyOrderPaymentUpdate = async ({
   const orderRef = db.collection(ORDERS_COLLECTION).doc(orderId);
   const paymentStatus = mapMercadoPagoStatus(mercadoPagoStatus);
   const {
-    shouldReduceStock,
-    orderItems,
+    orderMissing,
+    stockReduced,
     paymentStatusChanged,
     orderForNotification,
   } = await runPaymentTransaction(db, orderRef, {
@@ -167,16 +141,6 @@ const applyOrderPaymentUpdate = async ({
     paymentMethodId,
     note,
   });
-
-  if (shouldReduceStock) {
-    for (const item of orderItems) {
-      await reduceProductFabricStock(
-        item.productId,
-        item.fabricId,
-        item.quantity,
-      );
-    }
-  }
 
   if (paymentStatusChanged && orderForNotification) {
     const customerName =
@@ -209,7 +173,7 @@ const applyOrderPaymentUpdate = async ({
     }
   }
 
-  return { paymentStatus, stockReduced: shouldReduceStock };
+  return { paymentStatus, stockReduced, orderMissing };
 };
 
 const fetchMercadoPagoPayment = async (paymentId, accessToken) => {
@@ -232,32 +196,6 @@ const fetchMercadoPagoPayment = async (paymentId, accessToken) => {
   }
 
   return response.json();
-};
-
-const extractPaymentIdFromNotification = (req) => {
-  const queryPaymentId =
-    req.query?.id || req.query?.["data.id"] || req.query?.data?.id;
-
-  if (queryPaymentId) {
-    return String(queryPaymentId);
-  }
-
-  if (req.body?.data?.id) {
-    return String(req.body.data.id);
-  }
-
-  if (req.body?.id) {
-    return String(req.body.id);
-  }
-
-  if (typeof req.body?.resource === "string") {
-    const match = req.body.resource.match(/payments\/(\d+)/i);
-    if (match) {
-      return match[1];
-    }
-  }
-
-  return null;
 };
 
 /**
@@ -553,6 +491,11 @@ exports.mpWebhook = onRequest(
         paymentMethodId: payment.payment_method_id,
         note: "Actualizado desde webhook de Mercado Pago",
       });
+
+      // Orden borrada: se responde 200 para que Mercado Pago no reintente.
+      if (result.orderMissing) {
+        return res.status(200).json({ received: true, ignored: true });
+      }
 
       return res.status(200).json({
         received: true,

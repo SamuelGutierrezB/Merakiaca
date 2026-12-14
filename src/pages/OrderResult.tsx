@@ -11,6 +11,7 @@ import {
   createMercadoPagoPreference,
   syncMercadoPagoPaymentStatus,
 } from "@/services/mercadopago.service";
+import { useAuthStore } from "@/store/authStore";
 import { getResultMessage, type ResultType } from "@/utils/orderResultMessage";
 
 const ICON: Record<ResultType, React.ReactNode> = {
@@ -31,6 +32,9 @@ export default function OrderResult() {
   const navigate = useNavigate();
   const [processed, setProcessed] = useState(false);
   const [retryingPayment, setRetryingPayment] = useState(false);
+  // Al volver de Mercado Pago la página carga de cero y la sesión tarda en
+  // restaurarse: sincronizar antes falla por falta de usuario.
+  const userId = useAuthStore((state) => state.user?.uid);
 
   // Determinar tipo según la ruta
   const pathType: ResultType = location.pathname.includes("failure")
@@ -47,10 +51,13 @@ export default function OrderResult() {
     searchParams.get("collection_status") ?? searchParams.get("status");
 
   useEffect(() => {
-    if (!externalReference || processed) return;
+    if (!externalReference || processed || !userId) return;
 
     const syncPayment = async () => {
       try {
+        // Al cancelar, Mercado Pago regresa con el texto "null": no hay pago.
+        if (collectionId === "null") return;
+
         if (collectionId) {
           let attempts = 0;
 
@@ -92,7 +99,7 @@ export default function OrderResult() {
     };
 
     void syncPayment();
-  }, [externalReference, collectionId, collectionStatus, processed]);
+  }, [externalReference, collectionId, collectionStatus, processed, userId]);
 
   const { title, description } = getResultMessage(
     pathType,

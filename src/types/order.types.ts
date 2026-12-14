@@ -53,6 +53,7 @@ export interface Order {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   statusHistory?: StatusHistory[]; // Historial de cambios de estado
+  paymentApprovedAt?: Timestamp;
   paymentStatusHistory?: PaymentStatusHistory[]; // Historial de cambios de pago
   shippingAddress: Address;
   paymentMethod: "mercadopago";

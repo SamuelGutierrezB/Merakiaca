@@ -23,6 +23,7 @@ import type {
   PaymentStatus,
 } from "@/types/order.types";
 import { reduceProductFabricStock } from "./products.service";
+import { isFirstApproval } from "@/utils/paymentApproval";
 
 export async function createOrder(
   userId: string,
@@ -150,7 +151,7 @@ export async function updateOrderPaymentStatus(
     }
 
     const currentOrder = orderSnapshot.data() as Order;
-    const isAlreadyApproved = currentOrder.paymentStatus === "approved";
+    const firstApproval = isFirstApproval(currentOrder, paymentStatus);
     const paymentStatusChanged = currentOrder.paymentStatus !== paymentStatus;
 
     const now = new Date();
@@ -175,7 +176,8 @@ export async function updateOrderPaymentStatus(
       updateData.mercadoPagoPaymentId = mercadoPagoPaymentId;
     }
 
-    if (paymentStatus === "approved" && !isAlreadyApproved) {
+    if (firstApproval) {
+      updateData.paymentApprovedAt = serverTimestamp();
       updateData.status = "processing";
       updateData.statusHistory = arrayUnion({
         status: "processing",
@@ -189,7 +191,7 @@ export async function updateOrderPaymentStatus(
       await updateDoc(orderRef, updateData);
     }
 
-    if (paymentStatus === "approved" && !isAlreadyApproved) {
+    if (firstApproval) {
       for (const item of currentOrder.items) {
         await reduceProductFabricStock(
           item.productId,
