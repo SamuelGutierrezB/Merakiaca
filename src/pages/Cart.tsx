@@ -87,7 +87,7 @@ export default function Cart() {
 
         <div className="grid lg:grid-cols-3 gap-6 sm:gap-8">
           {/* Lista de items */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="min-w-0 lg:col-span-2 space-y-4">
             {items.map((item) => (
               <div
                 key={`${item.productId}-${item.fabricId}-${item.priceAtAdd}`}
