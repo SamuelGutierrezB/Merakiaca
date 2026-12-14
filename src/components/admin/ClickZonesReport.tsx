@@ -6,20 +6,11 @@ import {
   type ClickZoneRow,
 } from "@/services/clickZonesReport.service";
 import { buildClickZonesCsv, zoneLabel } from "@/utils/clickZonesCsv";
-
-function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function daysAgoIsoDate(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return date.toISOString().slice(0, 10);
-}
+import { storeDaysAgo } from "@/utils/storeDates";
 
 export default function ClickZonesReport() {
-  const [from, setFrom] = useState(daysAgoIsoDate(7));
-  const [to, setTo] = useState(todayIsoDate());
+  const [from, setFrom] = useState(storeDaysAgo(7));
+  const [to, setTo] = useState(storeDaysAgo(0));
   const [rows, setRows] = useState<ClickZoneRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +65,7 @@ export default function ClickZonesReport() {
             type="date"
             value={to}
             min={from}
-            max={todayIsoDate()}
+            max={storeDaysAgo(0)}
             onChange={(e) => setTo(e.target.value)}
             className="px-2 py-1 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg"
           />

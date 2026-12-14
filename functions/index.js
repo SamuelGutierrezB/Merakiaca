@@ -18,8 +18,11 @@ const {
   extractProductIdFromProductPathname,
   buildProductBreakdown,
   computeConversionRate,
+  countUniqueBuyers,
+  buildDateRange,
+  buildHogQLDateFilter,
 } = require("./storeStats");
-const { buildPurchaseEventPayload } = require("./metaConversionsApi");
+const { sendPurchaseEvent } = require("./metaConversionsApi");
 
 exports.onOrderCreated = onOrderCreated;
 exports.onProductStockChanged = onProductStockChanged;
@@ -27,6 +30,15 @@ exports.onProductStockChanged = onProductStockChanged;
 const db = getFirestore();
 const mercadoPagoAccessToken = defineSecret("MERCADOPAGO_ACCESS_TOKEN");
 const posthogPersonalApiKey = defineSecret("POSTHOG_PERSONAL_API_KEY");
+// MRK-028: el secreto solo se liga cuando functions/.env ya trae META_PIXEL_ID,
+// para no bloquear despliegues antes de que exista el token.
+const metaCapiAccessToken = process.env.META_PIXEL_ID
+  ? defineSecret("META_CAPI_ACCESS_TOKEN")
+  : null;
+const paymentSecrets = [
+  mercadoPagoAccessToken,
+  ...(metaCapiAccessToken ? [metaCapiAccessToken] : []),
+];
 const POSTHOG_API_HOST = "https://us.posthog.com";
 const POSTHOG_PROJECT_ID = "789068";
 const USERS_COLLECTION = "users";
@@ -115,38 +127,21 @@ const reduceProductFabricStock = async (productId, fabricId, quantity) => {
   });
 };
 
-const META_GRAPH_API_VERSION = "v21.0";
-
 /**
- * MRK-028: dispara el evento Purchase server-side a la Conversions API de
- * Meta cuando se confirma un pago. No-op si falta META_PIXEL_ID o
- * META_CAPI_ACCESS_TOKEN (pendientes de que la clienta entregue el acceso al
- * Business Manager) — nunca bloquea ni afecta el flujo real de pago.
+ * MRK-028: Purchase server-side hacia la Conversions API de Meta. Nunca afecta
+ * el flujo real de pago.
  */
 const sendMetaPurchaseEvent = async (orderId, order) => {
   const pixelId = process.env.META_PIXEL_ID;
+  if (!pixelId) return;
+
   const accessToken = process.env.META_CAPI_ACCESS_TOKEN;
-  if (!pixelId || !accessToken) return;
-
-  const payload = buildPurchaseEventPayload({
-    orderId,
-    total: toSafeNumber(order.total, 0),
-    phone: order.shippingAddress?.phone,
-  });
-
-  const response = await fetch(
-    `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${pixelId}/events?access_token=${encodeURIComponent(accessToken)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    },
-  );
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Meta Conversions API failed (${response.status}): ${text}`);
+  if (!accessToken) {
+    console.warn("META_PIXEL_ID is set but META_CAPI_ACCESS_TOKEN is missing");
+    return;
   }
+
+  await sendPurchaseEvent({ orderId, order, pixelId, accessToken });
 };
 
 const applyOrderPaymentUpdate = async ({
@@ -485,6 +480,9 @@ exports.mpCreatePreference = onRequest(
 
         await orderRef.update({
           mercadoPagoPreferenceId: preference.id,
+          // MRK-028: Meta exige el user agent del comprador y el webhook lo
+          // dispara Mercado Pago, así que se guarda aquí.
+          metaClientUserAgent: req.headers["user-agent"] || null,
           updatedAt: FieldValue.serverTimestamp(),
         });
 
@@ -502,7 +500,7 @@ exports.mpCreatePreference = onRequest(
 );
 
 exports.mpSyncPaymentStatus = onRequest(
-  { region: "us-central1", secrets: [mercadoPagoAccessToken] },
+  { region: "us-central1", secrets: paymentSecrets },
   (req, res) => {
     corsMiddleware(req, res, async () => {
       try {
@@ -585,7 +583,7 @@ exports.mpSyncPaymentStatus = onRequest(
 );
 
 exports.mpWebhook = onRequest(
-  { region: "us-central1", secrets: [mercadoPagoAccessToken] },
+  { region: "us-central1", secrets: paymentSecrets },
   async (req, res) => {
     try {
       if (req.method !== "POST" && req.method !== "GET") {
@@ -720,13 +718,12 @@ exports.getCartConversionReport = onRequest(
         }
 
         const apiKey = posthogPersonalApiKey.value();
-        const dateRangeFilter = `timestamp >= toDateTime('${from}')
-             AND timestamp < toDateTime('${to}') + INTERVAL 1 DAY`;
+        const dateRangeFilter = buildHogQLDateFilter(from, to);
 
         const [eventCountsResult, uniqueVisitorsResult, productEventsResult] =
           await Promise.all([
             runPostHogHogQLQuery(
-              `SELECT event, count() FROM events
+              `SELECT event, count(DISTINCT distinct_id) FROM events
                WHERE event IN ('$pageview', 'agregar_al_carrito', 'proceder_al_pago')
                  AND ${dateRangeFilter}
                  AND (event != '$pageview' OR properties.$pathname LIKE '/producto/%')
@@ -775,8 +772,7 @@ exports.getCartConversionReport = onRequest(
           }),
         );
 
-        const fromDate = new Date(`${from}T00:00:00Z`);
-        const toDate = new Date(`${to}T23:59:59.999Z`);
+        const { start: fromDate, end: toDate } = buildDateRange(from, to);
         const ordersSnap = await db
           .collection(ORDERS_COLLECTION)
           .where("paymentStatus", "==", "approved")
@@ -786,8 +782,8 @@ exports.getCartConversionReport = onRequest(
 
         let totalRevenue = 0;
         const paidOrderItems = [];
-        ordersSnap.forEach((doc) => {
-          const order = doc.data();
+        const paidOrders = ordersSnap.docs.map((doc) => doc.data());
+        paidOrders.forEach((order) => {
           totalRevenue += toSafeNumber(order.total, 0);
           for (const item of order.items || []) {
             paidOrderItems.push(item);
@@ -811,6 +807,7 @@ exports.getCartConversionReport = onRequest(
         );
 
         const completedOrders = ordersSnap.size;
+        const uniqueBuyers = countUniqueBuyers(paidOrders);
 
         return res.status(200).json({
           from,
@@ -819,9 +816,10 @@ exports.getCartConversionReport = onRequest(
           addToCart: counts.addToCart,
           proceedToCheckout: counts.proceedToCheckout,
           completedOrders,
+          uniqueBuyers,
           uniqueVisitors,
           totalRevenue,
-          conversionRate: computeConversionRate(completedOrders, uniqueVisitors),
+          conversionRate: computeConversionRate(uniqueBuyers, uniqueVisitors),
           productBreakdown: buildProductBreakdown(
             eventRows,
             paidOrderItems,
@@ -873,8 +871,7 @@ exports.getClickZonesReport = onRequest(
            FROM events
            WHERE event = '$autocapture'
              AND properties.zone IS NOT NULL
-             AND timestamp >= toDateTime('${from}')
-             AND timestamp < toDateTime('${to}') + INTERVAL 1 DAY
+             AND ${buildHogQLDateFilter(from, to)}
            GROUP BY zone, productName
            ORDER BY total DESC`,
           posthogPersonalApiKey.value(),

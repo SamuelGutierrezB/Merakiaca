@@ -20,6 +20,7 @@ import {
   buildStoreStatsSummaryCsv,
   buildProductStatsCsv,
 } from "@/utils/storeStatsCsv";
+import { storeDaysAgo } from "@/utils/storeDates";
 
 function downloadCsv(csv: string, filename: string) {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -31,20 +32,10 @@ function downloadCsv(csv: string, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function daysAgoIsoDate(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return date.toISOString().slice(0, 10);
-}
-
 export default function CartConversionReport() {
   const isDark = useThemeStore((state) => state.isDark);
-  const [from, setFrom] = useState(daysAgoIsoDate(7));
-  const [to, setTo] = useState(todayIsoDate());
+  const [from, setFrom] = useState(storeDaysAgo(7));
+  const [to, setTo] = useState(storeDaysAgo(0));
   const [report, setReport] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +51,7 @@ export default function CartConversionReport() {
       setReport({
         ...data,
         uniqueVisitors: data.uniqueVisitors ?? 0,
+        uniqueBuyers: data.uniqueBuyers ?? 0,
         totalRevenue: data.totalRevenue ?? 0,
         conversionRate: data.conversionRate ?? 0,
         productBreakdown: data.productBreakdown ?? [],
@@ -83,7 +75,7 @@ export default function CartConversionReport() {
         { stage: "Vieron un producto", count: report.productViews },
         { stage: "Agregaron al carrito", count: report.addToCart },
         { stage: "Fueron a pagar", count: report.proceedToCheckout },
-        { stage: "Compra completada", count: report.completedOrders },
+        { stage: "Compraron", count: report.uniqueBuyers },
       ]
     : [];
 
@@ -123,7 +115,7 @@ export default function CartConversionReport() {
             type="date"
             value={to}
             min={from}
-            max={todayIsoDate()}
+            max={storeDaysAgo(0)}
             onChange={(e) => setTo(e.target.value)}
             className="px-2 py-1 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg"
           />
@@ -270,7 +262,7 @@ export default function CartConversionReport() {
 
       <p className="text-xs text-gray-500 dark:text-gray-400 mt-4">
         "Visitantes", "Vieron un producto" y "Agregaron al carrito"/"Fueron a
-        pagar" vienen de PostHog; "Compra completada" e ingresos vienen
+        pagar" vienen de PostHog; El embudo cuenta personas; "Compraron" e ingresos vienen
         directo de las órdenes con pago aprobado en Firestore.
       </p>
     </div>

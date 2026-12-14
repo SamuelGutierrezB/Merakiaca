@@ -4,6 +4,9 @@ const {
   extractProductIdFromProductPathname,
   buildProductBreakdown,
   computeConversionRate,
+  countUniqueBuyers,
+  buildDateRange,
+  buildHogQLDateFilter,
 } = require("./storeStats");
 
 test("extractProductIdFromProductPathname extracts the id from a product pathname", () => {
@@ -112,4 +115,28 @@ test("computeConversionRate returns 0 when there are no visitors", () => {
 test("computeConversionRate coerces non-numeric input safely", () => {
   assert.equal(computeConversionRate("3", "30"), 0.1);
   assert.equal(computeConversionRate(undefined, undefined), 0);
+});
+
+test("buildDateRange cuts the days at Mexico City midnight, not at UTC midnight", () => {
+  const { start, end } = buildDateRange("2026-12-01", "2026-12-02");
+  assert.equal(start.toISOString(), "2026-12-01T06:00:00.000Z");
+  assert.equal(end.toISOString(), "2026-12-03T05:59:59.999Z");
+});
+
+test("buildHogQLDateFilter uses the same Mexico City boundaries as Firestore", () => {
+  assert.equal(
+    buildHogQLDateFilter("2026-12-01", "2026-12-02"),
+    "timestamp >= toDateTime('2026-12-01T06:00:00Z') AND timestamp < toDateTime('2026-12-03T06:00:00Z')",
+  );
+});
+
+test("countUniqueBuyers counts people, not orders", () => {
+  assert.equal(
+    countUniqueBuyers([{ userId: "a" }, { userId: "a" }, { userId: "b" }]),
+    2,
+  );
+});
+
+test("countUniqueBuyers counts an order without userId as its own buyer", () => {
+  assert.equal(countUniqueBuyers([{}, {}, { userId: "a" }]), 3);
 });

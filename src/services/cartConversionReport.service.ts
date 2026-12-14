@@ -16,6 +16,7 @@ export interface CartConversionReport {
   addToCart: number;
   proceedToCheckout: number;
   completedOrders: number;
+  uniqueBuyers: number;
   uniqueVisitors: number;
   totalRevenue: number;
   conversionRate: number;

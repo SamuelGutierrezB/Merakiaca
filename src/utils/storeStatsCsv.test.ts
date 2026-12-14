@@ -13,6 +13,7 @@ function makeReport(overrides: Partial<CartConversionReport> = {}): CartConversi
     addToCart: 30,
     proceedToCheckout: 10,
     completedOrders: 5,
+    uniqueBuyers: 4,
     uniqueVisitors: 200,
     totalRevenue: 4500.5,
     conversionRate: 0.025,
@@ -28,6 +29,11 @@ test("buildStoreStatsSummaryCsv includes every metric with the date range", () =
   assert.equal(lines[0], "Métrica,Valor");
   assert.ok(lines.includes("Rango de fechas,2026-12-01 a 2026-12-11"));
   assert.ok(lines.includes("Visitantes únicos,200"));
+  assert.ok(lines.includes("Personas que vieron un producto,120"));
+  assert.ok(lines.includes("Personas que agregaron al carrito,30"));
+  assert.ok(lines.includes("Personas que fueron a pagar,10"));
+  assert.ok(lines.includes("Personas que compraron,4"));
+  assert.ok(lines.includes("Pedidos pagados,5"));
   assert.ok(lines.includes("Importe total de ventas,4500.50"));
   assert.ok(lines.includes("% de visitantes que compran,2.50"));
 });

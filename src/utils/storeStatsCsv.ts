@@ -15,10 +15,11 @@ export function buildStoreStatsSummaryCsv(
   const rows: [string, string][] = [
     ["Rango de fechas", `${report.from} a ${report.to}`],
     ["Visitantes únicos", String(report.uniqueVisitors)],
-    ["Vistas de producto", String(report.productViews)],
-    ["Agregados al carrito", String(report.addToCart)],
-    ["Fueron a pagar", String(report.proceedToCheckout)],
-    ["Compras finalizadas", String(report.completedOrders)],
+    ["Personas que vieron un producto", String(report.productViews)],
+    ["Personas que agregaron al carrito", String(report.addToCart)],
+    ["Personas que fueron a pagar", String(report.proceedToCheckout)],
+    ["Personas que compraron", String(report.uniqueBuyers)],
+    ["Pedidos pagados", String(report.completedOrders)],
     ["Importe total de ventas", report.totalRevenue.toFixed(2)],
     [
       "% de visitantes que compran",
