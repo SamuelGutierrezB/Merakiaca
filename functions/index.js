@@ -13,7 +13,7 @@ initializeApp();
 
 const { onOrderCreated, onProductStockChanged } = require("./triggers");
 const { notifyAdmins } = require("./notifications");
-const { calculateValidatedOrderItems } = require("./pricing");
+const { buildOrderAmounts } = require("./pricing");
 const {
   extractProductIdFromProductPathname,
   buildProductBreakdown,
@@ -373,14 +373,18 @@ exports.mpCreatePreference = onRequest(
           return res.status(403).json({ error: "Access denied" });
         }
 
+        // Recalcular una orden ya pagada cambiaría lo que de verdad se cobró.
+        if (order.paymentStatus === "approved") {
+          return res.status(409).json({ error: "Order is already paid" });
+        }
+
         const rawItems = Array.isArray(order.items) ? order.items : [];
         if (rawItems.length === 0) {
           return res.status(400).json({ error: "Order has no valid items" });
         }
 
-        // MRK-012: el precio real sale siempre del catalogo (products/), nunca de lo
-        // que la orden trae guardado (order.total/item.unitPrice son datos del cliente
-        // y no se usan para calcular cuanto se cobra).
+        // MRK-012: los montos salen siempre del catalogo (products/), nunca de lo
+        // que la orden trae guardado, y se escriben de vuelta en la orden.
         const productIds = [...new Set(rawItems.map((item) => item.productId))];
         const productDocs = await db.getAll(
           ...productIds.map((id) => db.collection(PRODUCTS_COLLECTION).doc(id)),
@@ -391,40 +395,27 @@ exports.mpCreatePreference = onRequest(
             .map((doc) => [doc.id, doc.data()]),
         );
 
-        let validated;
+        let amounts;
         try {
-          validated = calculateValidatedOrderItems(rawItems, productsById);
+          amounts = buildOrderAmounts(order, productsById);
         } catch (err) {
           return res.status(400).json({ error: err.message });
         }
 
-        const shipping = Math.max(0, toSafeNumber(order.shipping, 0));
-        const tax = Math.max(0, toSafeNumber(order.tax, 0));
-
-        const items = validated.items.map((item, index) => ({
+        const items = amounts.items.map((item) => ({
           id: item.productId,
-          title: `${rawItems[index].productName} - ${rawItems[index].fabricName}`,
+          title: `${item.productName} - ${item.fabricName}`,
           quantity: item.quantity,
           unit_price: item.unitPrice,
           currency_id: "MXN",
         }));
 
-        if (shipping > 0) {
+        if (amounts.shipping > 0) {
           items.push({
             id: "shipping",
             title: "Envio",
             quantity: 1,
-            unit_price: Math.round(shipping * 100) / 100,
-            currency_id: "MXN",
-          });
-        }
-
-        if (tax > 0) {
-          items.push({
-            id: "tax",
-            title: "Impuestos",
-            quantity: 1,
-            unit_price: Math.round(tax * 100) / 100,
+            unit_price: amounts.shipping,
             currency_id: "MXN",
           });
         }
@@ -479,6 +470,7 @@ exports.mpCreatePreference = onRequest(
         const preference = await mpResponse.json();
 
         await orderRef.update({
+          ...amounts,
           mercadoPagoPreferenceId: preference.id,
           // MRK-028: Meta exige el user agent del comprador y el webhook lo
           // dispara Mercado Pago, así que se guarda aquí.
