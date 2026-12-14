@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { ShoppingCartIcon } from "@heroicons/react/24/outline";
 import toast from "react-hot-toast";
+import posthog from "@/services/posthog";
+import { trackAddToCart } from "@/services/metaPixel";
 import Layout from "@/components/layout/Layout";
 import { Skeleton } from "@/components/common/Skeleton";
 import type { Product, FabricOption } from "@/types";
@@ -78,6 +80,13 @@ export default function ChristmasPromo() {
         batchId,
       });
     });
+
+    posthog.capture("agregar_al_carrito", {
+      productId: product.id,
+      productName: product.name,
+      quantity: PROMO_BUNDLE_SIZE,
+    });
+    trackAddToCart({ productId: product.id, value: PROMO_BUNDLE_PRICE });
 
     toast.success("¡Paquete de 5 antifaces agregado al carrito!");
     setQuantities({});
