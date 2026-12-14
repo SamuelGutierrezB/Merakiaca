@@ -1,6 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { calculateValidatedOrderItems } = require("./pricing");
+const {
+  calculateValidatedOrderItems,
+  buildOrderAmounts,
+} = require("./pricing");
 
 function makeProduct({
   id = "prod-1",
@@ -149,4 +152,50 @@ test("charges full catalog price for a non-promo fabric of the same product", ()
   const result = calculateValidatedOrderItems(items, productsById);
 
   assert.equal(result.subtotal, 550); // 5 * 110, tela fuera de la lista de la promo
+});
+
+const catalog = () =>
+  new Map([["prod-1", makeProduct({ basePrice: 100 })]]);
+
+const deliveryOrder = (overrides = {}) => ({
+  items: [
+    { productId: "prod-1", productName: "Cojín", fabricId: "fab-1", quantity: 2, unitPrice: 1, totalPrice: 2 },
+  ],
+  subtotal: 2,
+  shipping: 0,
+  tax: -5,
+  total: 999999,
+  shippingAddress: { street: "Av. Siempre Viva 1" },
+  ...overrides,
+});
+
+test("buildOrderAmounts replaces every client amount with catalog prices and real shipping", () => {
+  const amounts = buildOrderAmounts(deliveryOrder(), catalog());
+
+  assert.equal(amounts.subtotal, 200);
+  assert.equal(amounts.shipping, 150);
+  assert.equal(amounts.tax, 0);
+  assert.equal(amounts.total, 350);
+  assert.equal(amounts.items[0].unitPrice, 100);
+  assert.equal(amounts.items[0].totalPrice, 200);
+});
+
+test("buildOrderAmounts keeps the descriptive fields of each item", () => {
+  const amounts = buildOrderAmounts(deliveryOrder(), catalog());
+
+  assert.equal(amounts.items[0].productName, "Cojín");
+});
+
+test("buildOrderAmounts charges no shipping for branch pickup", () => {
+  const order = deliveryOrder({
+    shippingAddress: { street: "Recolección en sucursal - oblatos" },
+  });
+
+  assert.equal(buildOrderAmounts(order, catalog()).total, 200);
+});
+
+test("buildOrderAmounts charges shipping when the address is missing", () => {
+  const order = deliveryOrder({ shippingAddress: undefined });
+
+  assert.equal(buildOrderAmounts(order, catalog()).shipping, 150);
 });

@@ -21,6 +21,10 @@ const PROMO_BUNDLE_SIZE = 5;
 const PROMO_UNIT_PRICE = 450 / PROMO_BUNDLE_SIZE;
 const PROMO_END_DATE = new Date("2026-12-22T05:59:59.999Z");
 
+// Debe mantenerse igual a src/config/shipping.ts y al prefijo que arma Checkout.
+const SHIPPING_COST = 150;
+const PICKUP_STREET_PREFIX = "Recolección en sucursal - ";
+
 const isPromoEligibleItem = (item) =>
   item.productId === PROMO_PRODUCT_ID && PROMO_FABRIC_IDS.has(item.fabricId);
 
@@ -95,4 +99,28 @@ function calculateValidatedOrderItems(items, productsById) {
   return { items: validatedItems, subtotal };
 }
 
-module.exports = { calculateValidatedOrderItems };
+/**
+ * Montos definitivos de una orden. Nada de lo que escribió el navegador sobre
+ * dinero se conserva: precios del catálogo, envío según la entrega, sin impuestos.
+ */
+function buildOrderAmounts(order, productsById) {
+  const { items, subtotal } = calculateValidatedOrderItems(
+    order.items,
+    productsById,
+  );
+  const street = order.shippingAddress?.street;
+  const isPickup =
+    typeof street === "string" && street.startsWith(PICKUP_STREET_PREFIX);
+  const shipping = isPickup ? 0 : SHIPPING_COST;
+  const tax = 0;
+
+  return {
+    items: items.map((item, index) => ({ ...order.items[index], ...item })),
+    subtotal,
+    shipping,
+    tax,
+    total: round2(subtotal + shipping + tax),
+  };
+}
+
+module.exports = { calculateValidatedOrderItems, buildOrderAmounts };
