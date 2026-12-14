@@ -86,14 +86,14 @@ export default function FabricSelector({
 
                 {/* Check si está seleccionado */}
                 {isSelected && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-[#2391C3] bg-opacity-40 rounded-full">
+                  <div className="absolute inset-0 flex items-center justify-center bg-[#2391C3]/40 rounded-full">
                     <CheckIcon className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                   </div>
                 )}
 
                 {/* X si está agotado */}
                 {isOutOfStock && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-gray-800 dark:bg-gray-700 bg-opacity-50 rounded-full">
+                  <div className="absolute inset-0 flex items-center justify-center bg-gray-800/50 dark:bg-gray-700/50 rounded-full">
                     <span className="text-white text-xl sm:text-2xl font-bold">
                       ✕
                     </span>

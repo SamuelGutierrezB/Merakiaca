@@ -735,7 +735,7 @@ export default function AdminOrders() {
       {/* Modal de Detalles de la Orden */}
       {selectedOrder && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
           onClick={() => setSelectedOrder(null)}
         >
           <div
@@ -1026,7 +1026,7 @@ export default function AdminOrders() {
             leaveFrom="opacity-100"
             leaveTo="opacity-0"
           >
-            <div className="fixed inset-0 bg-black bg-opacity-25" />
+            <div className="fixed inset-0 bg-black/25" />
           </Transition.Child>
 
           <div className="fixed inset-0 overflow-y-auto">

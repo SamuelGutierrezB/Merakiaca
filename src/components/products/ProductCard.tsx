@@ -73,7 +73,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         )}
 
         {!hasStock && (
-          <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
             <span className="bg-red-50 dark:bg-red-900/300 text-white px-4 py-2 rounded-lg font-semibold">
               Agotado
             </span>
@@ -114,7 +114,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               );
             })}
             {product.fabrics.length > 4 && (
-              <div className="w-6 h-6 rounded-full bg-gray-800 dark:bg-gray-700 bg-opacity-70 border-2 border-white dark:border-gray-600 shadow-md flex items-center justify-center text-[10px] text-white font-bold">
+              <div className="w-6 h-6 rounded-full bg-gray-800/70 dark:bg-gray-700/70 border-2 border-white dark:border-gray-600 shadow-md flex items-center justify-center text-[10px] text-white font-bold">
                 +{product.fabrics.length - 4}
               </div>
             )}

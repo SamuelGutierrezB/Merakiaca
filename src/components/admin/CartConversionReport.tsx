@@ -262,7 +262,7 @@ export default function CartConversionReport() {
 
       <p className="text-xs text-gray-500 dark:text-gray-400 mt-4">
         "Visitantes", "Vieron un producto" y "Agregaron al carrito"/"Fueron a
-        pagar" vienen de PostHog; El embudo cuenta personas; "Compraron" e ingresos vienen
+        pagar" vienen de PostHog; el embudo cuenta personas; "Compraron" e ingresos vienen
         directo de las órdenes con pago aprobado en Firestore.
       </p>
     </div>
