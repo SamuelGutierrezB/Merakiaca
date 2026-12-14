@@ -11,14 +11,19 @@ function hashCustomerField(value) {
   return crypto.createHash("sha256").update(normalized).digest("hex");
 }
 
+const META_GRAPH_API_VERSION = "v21.0";
+const MEXICO_COUNTRY_CODE = "52";
+
 /**
- * Normaliza un teléfono a solo dígitos antes de hashear (requerido por Meta:
- * sin espacios, guiones ni símbolos). No agrega lada si no viene incluida —
- * se asume que shippingAddress.phone ya trae el formato que el cliente usa.
+ * Normaliza un teléfono a solo dígitos antes de hashear. Meta exige la lada de
+ * país, así que un número nacional de 10 dígitos recibe el 52.
  */
 function hashPhoneNumber(phone) {
   if (typeof phone !== "string") return null;
   const digitsOnly = phone.replace(/\D/g, "");
+  if (digitsOnly.length === 10) {
+    return hashCustomerField(`${MEXICO_COUNTRY_CODE}${digitsOnly}`);
+  }
   return hashCustomerField(digitsOnly || null);
 }
 
@@ -28,7 +33,7 @@ function hashPhoneNumber(phone) {
  * una orden real de Firestore. El valor viene siempre de order.total (fuente
  * de verdad server-side, ver MRK-012) — nunca de datos que mande el cliente.
  *
- * @param {{orderId: string, total: number, phone?: string, email?: string, eventSourceUrl?: string}} params
+ * @param {{orderId: string, total: number, items?: Array<{productId?: string}>, phone?: string, email?: string, userAgent?: string, eventSourceUrl?: string}} params
  * @returns {{data: Array<object>}}
  */
 function buildPurchaseEventPayload({
@@ -36,6 +41,8 @@ function buildPurchaseEventPayload({
   total,
   phone,
   email,
+  items = [],
+  userAgent,
   eventSourceUrl = "https://merakiaca.com",
 }) {
   const hashedPhone = hashPhoneNumber(phone);
@@ -44,7 +51,11 @@ function buildPurchaseEventPayload({
   const userData = {
     ...(hashedEmail && { em: [hashedEmail] }),
     ...(hashedPhone && { ph: [hashedPhone] }),
+    ...(userAgent && { client_user_agent: userAgent }),
   };
+  const productIds = [
+    ...new Set(items.map((item) => item.productId).filter(Boolean)),
+  ];
 
   return {
     data: [
@@ -58,14 +69,53 @@ function buildPurchaseEventPayload({
         custom_data: {
           currency: "MXN",
           value: total,
-          content_ids: [orderId],
+          content_type: "product",
+          content_ids: productIds,
         },
       },
     ],
   };
 }
 
+/**
+ * Envía el Purchase de una orden pagada. No hace nada si faltan el Pixel ID o
+ * el token.
+ */
+async function sendPurchaseEvent({
+  orderId,
+  order,
+  pixelId,
+  accessToken,
+  fetchImpl = fetch,
+}) {
+  if (!pixelId || !accessToken) return;
+
+  const payload = buildPurchaseEventPayload({
+    orderId,
+    total: Number(order.total) || 0,
+    items: Array.isArray(order.items) ? order.items : [],
+    phone: order.shippingAddress?.phone,
+    email: order.customerEmail,
+    userAgent: order.metaClientUserAgent,
+  });
+
+  const response = await fetchImpl(
+    `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${pixelId}/events?access_token=${encodeURIComponent(accessToken)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Meta Conversions API failed (${response.status}): ${text}`);
+  }
+}
+
 module.exports = {
+  sendPurchaseEvent,
   hashCustomerField,
   hashPhoneNumber,
   buildPurchaseEventPayload,
