@@ -1,6 +1,6 @@
 ---
 name: ship-ticket
-description: Use when the user asks to work on, implement, or ship an MRK-* ticket for Merakiaca, or says things like "empecemos con el ticket", "shipea esto", "saca el PDF de este cambio" — the end-to-end process from a documented MerakiVault ticket to a deployed, QA'd, client-reported change.
+description: Use when the user asks to work on, implement, or ship an MRK-* ticket for Merakiaca or an AGD-* ticket for Agendadita, or says things like "empecemos con el ticket", "shipea esto", "saca el PDF de este cambio" — the end-to-end process from a documented MerakiVault ticket to a deployed, QA'd, client-reported change.
 ---
 
 # Ship a Merakiaca ticket
@@ -17,6 +17,11 @@ Pure investigation/documentation (no code change) — just read/write the vault 
 
 1. **Read the ticket.** Open the `MRK-*.md` file in the vault — subtasks, "qué ya existe vs qué falta", explicit out-of-scope notes. Don't start from memory of the conversation; the ticket is the source of truth.
 2. **Investigate the real code** before writing anything — confirm the ticket's claims still match current source (files move, prior sessions sometimes already fixed part of it).
+2b. **UI/UX design phase — mandatory before building any new screen or visual redesign** (both projects; skip for pure logic or small visual fixes).
+   1. Write a demanding, self-contained design prompt for a separate Claude session (Windows app, Opus, high effort, Artifacts, local repo access). It must list the exact paths of the current styles, layouts, key components, assets and data model, ask to keep the brand's identity and palette while raising it (micro-interactions, fluid animation, hover/focus states), cover mobile and empty/loading/error states, use fictional data and not modify the repo. Save it in `MerakiVault/raw/projects/<slug>/prompt-diseno.md` and open the folder with the file selected.
+   2. The user runs it, reviews the Artifact and either asks for changes there or approves it.
+   3. The user brings the approved code back. Extract tokens, classes and structure from it and implement them following repo conventions; do not paste the Artifact as is.
+   Logic, data model, services, security rules and route guards do not wait for this phase. No final UI is built before the approval.
 3. **Implement.** Follow existing patterns in the touched files (components, services, Cloud Functions). Small, focused diffs — don't refactor unrelated code.
 4. **Typecheck + lint** on every touched file (`npx tsc -b`, `npx eslint <files>`). Fix anything your change introduced before moving on.
 5. **Unit tests — write them, don't skip them.** Any pure logic (pricing, templates, filters, utils) gets a `*.test.ts`/`*.test.js` next to the file, `node:test` convention (see existing `*.test.ts` files for the pattern — relative imports only, path aliases don't resolve under the test runner). Run the full suite (`npm run test` at repo root, and `npm test` inside `functions/` if Cloud Functions changed) — all green, not just the new ones.
